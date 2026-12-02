@@ -1,0 +1,337 @@
+/* ==========================================================================
+   CustomMarket — Community Dialogs (Comments & Remix)
+   ========================================================================== */
+
+/* Comments ------------------------------------------------------------------ */
+
+.cm-comments__context,
+.cm-remix__context {
+  margin-bottom: 18px;
+  color: var(--cm-ink-soft);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.cm-comments__context strong,
+.cm-remix__context strong {
+  color: var(--cm-ink);
+}
+
+.cm-comments__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 18px;
+}
+
+.cm-comments__skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-comments__skeleton-meta {
+  width: 42%;
+  height: 12px;
+}
+
+.cm-comments__skeleton-line {
+  width: 100%;
+  height: 13px;
+}
+
+.cm-comments__skeleton-line--short {
+  width: 66%;
+}
+
+.cm-comments__state {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: var(--cm-radius-md);
+  background-color: var(--cm-danger-soft);
+}
+
+.cm-comments__state h3 {
+  margin-bottom: 6px;
+  font-size: 1rem;
+  color: var(--cm-danger-text);
+}
+
+.cm-comments__state p {
+  margin-bottom: 12px;
+  color: var(--cm-danger-text);
+  font-size: 0.88rem;
+}
+
+.cm-comments__empty {
+  margin-bottom: 18px;
+  padding: 24px 18px;
+  border: 1px dashed var(--cm-line-strong);
+  border-radius: var(--cm-radius-md);
+  background-color: var(--cm-surface-alt);
+  color: var(--cm-ink-soft);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.cm-comments__list {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.cm-comments__item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--cm-line);
+}
+
+.cm-comments__item:first-child {
+  padding-top: 2px;
+}
+
+.cm-comments__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+
+.cm-comments__author {
+  color: var(--cm-primary);
+  font-size: 0.88rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cm-comments__time {
+  color: var(--cm-ink-faint);
+  font-size: 0.74rem;
+}
+
+.cm-comments__content {
+  margin-top: 6px;
+  color: var(--cm-ink);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cm-comments__actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.cm-comments__text-button {
+  color: var(--cm-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cm-comments__text-button.is-danger {
+  color: var(--cm-danger);
+}
+
+.cm-comments__text-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cm-comments__error {
+  margin-top: 8px;
+  color: var(--cm-danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.cm-comments__notice {
+  margin-top: 8px;
+  color: var(--cm-success-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.cm-comments__edit {
+  margin-top: 10px;
+}
+
+.cm-comments__textarea,
+.cm-remix__input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-sm);
+  background-color: var(--cm-surface);
+  color: var(--cm-ink);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  transition: border-color var(--cm-transition-fast), box-shadow var(--cm-transition-fast);
+}
+
+.cm-comments__textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.cm-comments__textarea::placeholder,
+.cm-remix__input::placeholder {
+  color: var(--cm-ink-faint);
+}
+
+.cm-comments__textarea:focus,
+.cm-remix__input:focus {
+  outline: none;
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-comments__textarea.is-invalid,
+.cm-remix__input.is-invalid {
+  border-color: var(--cm-danger);
+}
+
+.cm-comments__textarea.is-invalid:focus,
+.cm-remix__input.is-invalid:focus {
+  box-shadow: 0 0 0 3px var(--cm-danger-soft);
+}
+
+.cm-comments__textarea:disabled,
+.cm-remix__input:disabled {
+  background-color: var(--cm-surface-alt);
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.cm-comments__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cm-comments__counter {
+  margin-right: auto;
+  color: var(--cm-ink-faint);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-comments__form {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--cm-line);
+}
+
+.cm-comments__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--cm-ink);
+}
+
+.cm-comments__form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Remix ---------------------------------------------------------------------- */
+
+.cm-remix__note {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid rgba(22, 125, 120, 0.2);
+  border-radius: var(--cm-radius-md);
+  background-color: var(--cm-primary-soft);
+  color: var(--cm-ink);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.cm-remix__note strong {
+  color: var(--cm-primary);
+}
+
+.cm-remix__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--cm-ink);
+}
+
+.cm-remix__label span {
+  color: var(--cm-ink-faint);
+  font-weight: 600;
+}
+
+.cm-remix__hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cm-remix__hint {
+  color: var(--cm-ink-faint);
+  font-size: 0.78rem;
+}
+
+.cm-remix__counter {
+  color: var(--cm-ink-faint);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-remix__error {
+  margin-top: 8px;
+  color: var(--cm-danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.cm-remix__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 480px) {
+  .cm-comments__time {
+    width: 100%;
+  }
+
+  .cm-remix__actions .cm-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-comments__form,
+.cm-comments__item,
+.cm-remix__input {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}
+
+.cm-comments__textarea {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}

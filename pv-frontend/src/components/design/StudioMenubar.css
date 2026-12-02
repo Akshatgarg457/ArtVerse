@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Studio Menubar — shadcn/ui-style composition styled with CustomMarket
+   tokens. The bar itself is always dark to match the premium studio chrome;
+   popups render in a portal at the end of <body>, so their selectors are
+   global by design.
+   ========================================================================== */
+
+.cm-menubar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  background: linear-gradient(180deg, rgba(24, 33, 31, 0.96), rgba(14, 21, 20, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px -12px rgba(4, 12, 11, 0.55);
+  margin-bottom: 18px;
+}
+
+.cm-menubar__trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(236, 244, 242, 0.86);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.cm-menubar__trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4faf8;
+}
+
+.cm-menubar__trigger:focus-visible {
+  outline: 2px solid #8fd8cd;
+  outline-offset: -2px;
+}
+
+.cm-menubar__trigger[data-popup-open] {
+  background: rgba(134, 216, 202, 0.16);
+  color: #eafaf6;
+}
+
+/* Popups ------------------------------------------------------------------- */
+
+.cm-menubar__positioner {
+  z-index: 120;
+}
+
+.cm-menubar__popup {
+  min-width: 208px;
+  max-width: min(320px, 92vw);
+  padding: 6px;
+  background: #101a18;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 22px 48px -18px rgba(2, 8, 7, 0.7);
+  color: rgba(236, 244, 242, 0.92);
+  transform-origin: var(--transform-origin);
+  animation: cm-menubar-in 0.13s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-menubar__popup {
+    animation: none;
+  }
+}
+
+@keyframes cm-menubar-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.cm-menubar__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: rgba(236, 244, 242, 0.9);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cm-menubar__item[data-highlighted] {
+  background: rgba(134, 216, 202, 0.14);
+  color: #f2fbf8;
+}
+
+.cm-menubar__item:focus-visible {
+  outline: 2px solid #8fd8cd;
+  outline-offset: -2px;
+}
+
+.cm-menubar__item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cm-menubar__separator {
+  height: 1px;
+  margin: 6px 4px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cm-menubar__label {
+  padding: 8px 10px 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(214, 233, 229, 0.55);
+}
+
+.cm-menubar__shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: rgba(214, 233, 229, 0.55);
+  font-size: 0.72rem;
+}
+
+.cm-menubar__shortcut kbd {
+  font-family: inherit;
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Radio items ---------------------------------------------------------------- */
+
+.cm-menubar__radio-item {
+  padding-left: 30px;
+  position: relative;
+}
+
+.cm-menubar__radio-mark {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateY(-50%) scale(0);
+  background: #86d8ca;
+  transition: transform 0.12s ease;
+}
+
+.cm-menubar__radio-item[data-checked] .cm-menubar__radio-mark {
+  transform: translateY(-50%) scale(1);
+}
+
+.cm-menubar__swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0% 25%, transparent 0% 50%) 50% / 8px 8px;
+  flex-shrink: 0;
+}
+
+/* Submenus -------------------------------------------------------------------- */
+
+.cm-menubar__submenu-trigger {
+  justify-content: space-between;
+}
+
+.cm-menubar__submenu-arrow {
+  color: rgba(214, 233, 229, 0.55);
+}
+
+/* Mobile ---------------------------------------------------------------------- */
+
+@media (max-width: 560px) {
+  .cm-menubar {
+    gap: 1px;
+    padding: 4px 6px;
+  }
+
+  .cm-menubar__trigger {
+    padding: 7px 9px;
+    font-size: 0.8rem;
+  }
+
+  .cm-menubar__popup {
+    max-width: 94vw;
+  }
+
+  .cm-menubar__shortcut {
+    display: none;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-menubar {
+  background: var(--cm-card-bg);
+  -webkit-backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-sm), var(--cm-glass-highlight);
+  border-radius: 12px;
+}
+
+.cm-menubar__popup {
+  background: var(--cm-surface-elevated);
+  -webkit-backdrop-filter: blur(calc(var(--cm-glass-blur) + 6px)) saturate(1.35);
+  backdrop-filter: blur(calc(var(--cm-glass-blur) + 6px)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-lg), var(--cm-glass-highlight);
+  border-radius: 12px;
+}

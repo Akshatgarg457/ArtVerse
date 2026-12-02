@@ -1,0 +1,34 @@
+# Build outputs
+target/
+*.jar
+*.war
+
+# Environment secrets — NEVER commit these
+.env
+*.env
+application-local.properties
+application-secrets.properties
+
+# Uploads directory
+uploads/
+test-uploads/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.class
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Maven wrapper download cache
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot DevTools
+.spring-boot-devtools.properties

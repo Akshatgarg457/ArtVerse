@@ -1,0 +1,476 @@
+/* ==========================================================================
+   CustomMarket — Marketplace Page Styles
+   ========================================================================== */
+
+/* Hero --------------------------------------------------------------------- */
+
+.cm-market__hero {
+  background: var(--cm-hero-grad);
+  border-bottom: 1px solid var(--cm-line);
+}
+
+.cm-market__hero-inner {
+  padding-block: 56px 68px;
+}
+
+.cm-market__title {
+  font-size: clamp(2rem, 4.2vw, 2.9rem);
+  letter-spacing: -0.03em;
+  color: var(--cm-ink);
+  margin-bottom: 12px;
+}
+
+.cm-market__subtitle {
+  max-width: 620px;
+  color: var(--cm-ink-soft);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.cm-market__hero-search {
+  width: 100%;
+  max-width: 640px;
+  margin-top: 26px;
+}
+
+/* Body & Toolbar ----------------------------------------------------------- */
+
+.cm-market__body {
+  padding-block: 0 76px;
+}
+
+.cm-market__toolbar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(160px, 0.8fr) minmax(170px, 0.8fr) auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: -34px;
+  padding: 22px;
+  background-color: var(--cm-surface-elevated);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-xl);
+  box-shadow: var(--cm-shadow-md);
+  transition: background-color var(--cm-transition-normal), border-color var(--cm-transition-normal);
+}
+
+.cm-market__field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cm-market__field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cm-ink-soft);
+}
+
+.cm-market__toolbar select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-sm);
+  font-size: 0.93rem;
+  color: var(--cm-ink);
+  transition: border-color var(--cm-transition-fast), box-shadow var(--cm-transition-fast), background-color var(--cm-transition-normal);
+}
+
+.cm-market__toolbar select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238F9CAE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+
+.cm-market__toolbar select:hover {
+  border-color: var(--cm-line-strong);
+}
+
+.cm-market__toolbar select:focus {
+  outline: none;
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-market__toolbar select:disabled {
+  color: var(--cm-ink-faint);
+  background-color: var(--cm-surface-alt);
+  cursor: not-allowed;
+}
+
+.cm-market__clear {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-line);
+  background-color: var(--cm-surface-alt);
+  color: var(--cm-ink-soft);
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--cm-transition-fast), border-color var(--cm-transition-fast), background-color var(--cm-transition-fast);
+}
+
+.cm-market__clear:hover:not(:disabled) {
+  color: var(--cm-primary);
+  border-color: var(--cm-primary);
+  background-color: var(--cm-primary-soft);
+}
+
+.cm-market__clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Inline category error / message */
+
+.cm-market__inline-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: var(--cm-radius-sm);
+  background-color: var(--cm-danger-soft);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  color: var(--cm-danger-text);
+  font-size: 0.88rem;
+}
+
+.cm-market__text-button {
+  color: var(--cm-primary);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cm-market__hint {
+  margin-top: 16px;
+  font-size: 0.86rem;
+  color: var(--cm-ink-faint);
+}
+
+/* Top Voted Rankings -------------------------------------------------------- */
+
+.cm-market__rankings {
+  margin-top: 24px;
+  padding: 22px 24px;
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-xl);
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-market__rankings-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.cm-market__rankings-head h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
+  color: var(--cm-ink);
+}
+
+.cm-market__rankings-head p {
+  margin-top: 3px;
+  color: var(--cm-ink-faint);
+  font-size: 0.85rem;
+}
+
+.cm-market__ranking-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cm-market__ranking-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 10px 14px;
+  background-color: var(--cm-surface-alt);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-sm);
+  text-decoration: none;
+  transition: border-color var(--cm-transition-fast), background-color var(--cm-transition-fast), transform var(--cm-transition-fast);
+}
+
+.cm-market__ranking-link:hover {
+  border-color: var(--cm-primary);
+  background-color: var(--cm-primary-soft);
+  transform: translateY(-1px);
+}
+
+.cm-market__ranking-position {
+  flex-shrink: 0;
+  min-width: 18px;
+  color: var(--cm-primary);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.cm-market__ranking-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--cm-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-market__ranking-votes {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: var(--cm-radius-pill);
+  background-color: var(--cm-primary-soft);
+  color: var(--cm-primary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cm-market__rankings-skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cm-market__rankings-skeleton-row {
+  height: 44px;
+}
+
+.cm-market__rankings-empty,
+.cm-market__rankings-message {
+  padding: 14px 18px;
+  border-radius: var(--cm-radius-sm);
+  font-size: 0.88rem;
+}
+
+.cm-market__rankings-empty {
+  color: var(--cm-ink-soft);
+  background-color: var(--cm-surface-alt);
+  border: 1px dashed var(--cm-line);
+}
+
+.cm-market__rankings-message {
+  color: var(--cm-danger-text);
+  background-color: var(--cm-danger-soft);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+/* Results Summary ----------------------------------------------------------- */
+
+.cm-market__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 28px 18px;
+}
+
+.cm-market__count {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--cm-ink-soft);
+}
+
+.cm-market__active-filter {
+  font-size: 0.84rem;
+  color: var(--cm-ink-faint);
+}
+
+.cm-market__active-filter strong {
+  color: var(--cm-primary);
+}
+
+/* Product Grid -------------------------------------------------------------- */
+
+.cm-market__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+/* Loading Skeletons --------------------------------------------------------- */
+
+.cm-market__skeleton-card {
+  overflow: hidden;
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-xl);
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-market__skeleton-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.cm-market__skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+}
+
+.cm-market__skeleton-line {
+  height: 13px;
+  width: 100%;
+}
+
+.cm-market__skeleton-line--chip {
+  width: 32%;
+  height: 18px;
+  border-radius: var(--cm-radius-pill);
+}
+
+.cm-market__skeleton-line--short {
+  width: 62%;
+}
+
+.cm-market__skeleton-line--price {
+  width: 44%;
+  height: 22px;
+  margin-top: 14px;
+}
+
+/* Empty & Error States ------------------------------------------------------ */
+
+.cm-market__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 32px auto 0;
+  padding: 56px 32px;
+  text-align: center;
+  background-color: var(--cm-surface);
+  border: 1px dashed var(--cm-line-strong);
+  border-radius: var(--cm-radius-xl);
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-market__state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--cm-primary-soft);
+  color: var(--cm-primary);
+}
+
+.cm-market__state-icon--error {
+  background-color: var(--cm-danger-soft);
+  color: var(--cm-danger);
+}
+
+.cm-market__state h2 {
+  font-size: 1.35rem;
+  color: var(--cm-ink);
+}
+
+.cm-market__state p {
+  max-width: 420px;
+  color: var(--cm-ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.cm-market__state .cm-btn {
+  margin-top: 6px;
+}
+
+/* Responsive ---------------------------------------------------------------- */
+
+@media (max-width: 980px) {
+  .cm-market__toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cm-market__clear {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .cm-market__hero-inner {
+    padding-block: 44px 56px;
+  }
+
+  .cm-market__toolbar {
+    margin-top: -26px;
+    padding: 16px;
+  }
+
+  .cm-market__grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cm-market__toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .cm-market__clear {
+    grid-column: auto;
+  }
+
+  .cm-market__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cm-market__rankings {
+    padding: 18px 16px;
+  }
+
+  .cm-market__state {
+    padding: 42px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-market__ranking-link:hover {
+    transform: none !important;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-market__toolbar,
+.cm-market__summary {
+  background: var(--cm-card-bg);
+  -webkit-backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-md), var(--cm-glass-highlight);
+  border-radius: 14px;
+}
+
+.cm-market__field input,
+.cm-market__field select {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}

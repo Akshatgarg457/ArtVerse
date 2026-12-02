@@ -1,0 +1,205 @@
+/* ==========================================================================
+   CustomMarket — Community Page Styles
+   ========================================================================== */
+
+.cm-community {
+  min-height: calc(100vh - var(--cm-nav-height));
+  padding-block: 36px 80px;
+  background-color: var(--cm-bg);
+  transition: background-color var(--cm-transition-normal);
+}
+
+.cm-community__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.cm-community__title {
+  margin-bottom: 8px;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  letter-spacing: -0.025em;
+  color: var(--cm-ink);
+}
+
+.cm-community__subtitle {
+  max-width: 660px;
+  color: var(--cm-ink-soft);
+  font-size: 1rem;
+}
+
+.cm-community__search {
+  width: 100%;
+  max-width: 560px;
+  margin-bottom: 24px;
+}
+
+.cm-community__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: var(--cm-ink-faint);
+  font-size: 0.88rem;
+}
+
+.cm-community__refresh {
+  color: var(--cm-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cm-community__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.cm-community__grid-item {
+  min-width: 0;
+}
+
+/* States --------------------------------------------------------------------- */
+
+.cm-community__state {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 56px 36px;
+  border: 1px dashed var(--cm-line-strong);
+  border-radius: var(--cm-radius-xl);
+  background-color: var(--cm-surface);
+  text-align: center;
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-community__state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background-color: var(--cm-primary-soft);
+  color: var(--cm-primary);
+}
+
+.cm-community__state-icon.is-error {
+  background-color: var(--cm-danger-soft);
+  color: var(--cm-danger);
+}
+
+.cm-community__state h2 {
+  margin-bottom: 10px;
+  font-size: 1.45rem;
+  color: var(--cm-ink);
+}
+
+.cm-community__state p {
+  margin-bottom: 18px;
+  color: var(--cm-ink-soft);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.cm-community__state .cm-community__notice {
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: var(--cm-radius-sm);
+  background-color: var(--cm-accent-soft);
+  color: var(--cm-warning-text);
+  font-size: 0.86rem;
+  text-align: left;
+}
+
+.cm-community__state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Skeletons ------------------------------------------------------------------ */
+
+.cm-community__skeleton-card {
+  overflow: hidden;
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-xl);
+  background-color: var(--cm-surface);
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-community__skeleton-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.cm-community__skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.cm-community__skeleton-line {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: 5px;
+}
+
+.cm-community__skeleton-line--title {
+  width: 72%;
+  height: 22px;
+}
+
+.cm-community__skeleton-line--short {
+  width: 48%;
+}
+
+@media (max-width: 980px) {
+  .cm-community__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .cm-community {
+    padding-block: 28px 60px;
+  }
+
+  .cm-community__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .cm-community__state {
+    padding: 36px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cm-community__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-community__summary,
+.cm-community__search input {
+  background: var(--cm-card-bg);
+  -webkit-backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-sm), var(--cm-glass-highlight);
+  border-radius: 12px;
+}

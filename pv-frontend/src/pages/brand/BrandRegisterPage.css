@@ -1,0 +1,201 @@
+.cm-brand-reg {
+  padding: clamp(32px, 6vw, 72px) 0 clamp(48px, 8vw, 96px);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, var(--cm-primary-soft), transparent 60%),
+    var(--cm-bg);
+  min-height: calc(100vh - 72px);
+}
+
+.cm-brand-reg__grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+
+.cm-brand-reg__aside {
+  position: sticky;
+  top: 96px;
+  border-radius: var(--cm-radius-lg);
+  padding: clamp(24px, 3vw, 36px);
+  color: #fff;
+  background: linear-gradient(160deg, var(--cm-primary), #4338ca 60%, #0f172a);
+  box-shadow: var(--cm-shadow-lg);
+}
+
+.cm-brand-reg__badge {
+  display: inline-flex;
+  padding: 6px 12px;
+  border-radius: var(--cm-radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cm-brand-reg__aside-title {
+  margin: 18px 0 12px;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.3;
+}
+
+.cm-brand-reg__aside-text {
+  margin: 0 0 20px;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.cm-brand-reg__steps {
+  margin: 0 0 22px;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cm-brand-reg__aside-note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.cm-brand-reg__aside-note a {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.cm-brand-reg__card {
+  background: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-lg);
+  padding: clamp(24px, 4vw, 44px);
+  box-shadow: var(--cm-shadow-md);
+}
+
+.cm-brand-reg__title {
+  margin: 6px 0 8px;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.cm-brand-reg__subtitle {
+  margin: 0 0 24px;
+  color: var(--cm-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.cm-brand-reg__alert {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cm-danger-soft);
+  color: var(--cm-danger-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.cm-brand-reg__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cm-brand-reg__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.cm-brand-reg__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cm-brand-reg__field label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--cm-ink-soft);
+}
+
+.cm-brand-reg__field input,
+.cm-brand-reg__field select,
+.cm-brand-reg__field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cm-line-strong);
+  background: var(--cm-surface);
+  color: var(--cm-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  transition: border-color var(--cm-transition-fast), box-shadow var(--cm-transition-fast);
+}
+
+.cm-brand-reg__field textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.cm-brand-reg__field input:focus,
+.cm-brand-reg__field select:focus,
+.cm-brand-reg__field textarea:focus {
+  outline: none;
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-brand-reg__error {
+  color: var(--cm-danger-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cm-brand-reg__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.cm-brand-reg__fineprint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--cm-ink-faint);
+}
+
+@media (max-width: 960px) {
+  .cm-brand-reg__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cm-brand-reg__aside {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .cm-brand-reg__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-brand-reg__card {
+  background: var(--cm-glass-bg-strong);
+  -webkit-backdrop-filter: blur(calc(var(--cm-glass-blur) + 8px)) saturate(1.4);
+  backdrop-filter: blur(calc(var(--cm-glass-blur) + 8px)) saturate(1.4);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-lg), var(--cm-glass-highlight);
+}
+
+.cm-brand-reg__field input,
+.cm-brand-reg__field select,
+.cm-brand-reg__field textarea {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}

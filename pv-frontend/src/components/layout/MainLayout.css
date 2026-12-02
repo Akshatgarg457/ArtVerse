@@ -1,0 +1,9 @@
+.cm-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.cm-layout__main {
+  flex: 1;
+}

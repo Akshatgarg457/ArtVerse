@@ -1,0 +1,30 @@
+.cm-product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background-color: var(--cm-surface-alt);
+  transition: transform 0.28s var(--cm-ease-standard);
+}
+
+.cm-product-image--fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: var(--cm-ink-faint);
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(145deg, var(--cm-surface-alt), var(--cm-surface));
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-product-image {
+    transition: none !important;
+  }
+}

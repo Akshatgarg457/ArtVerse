@@ -1,0 +1,92 @@
+.cm-designbuy__context {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  color: var(--cm-ink);
+}
+
+.cm-designbuy__note {
+  margin: 0 0 18px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--cm-ink-soft);
+}
+
+.cm-designbuy__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-designbuy__label {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cm-ink-soft);
+}
+
+.cm-designbuy__select,
+.cm-designbuy__quantity {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-sm, 8px);
+  color: var(--cm-ink);
+  font-size: 0.93rem;
+}
+
+.cm-designbuy__select:focus,
+.cm-designbuy__quantity:focus {
+  outline: none;
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-designbuy__quantity {
+  max-width: 140px;
+}
+
+.cm-designbuy__status {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--cm-surface-alt);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--cm-ink-soft);
+}
+
+.cm-designbuy__retry {
+  margin-top: 6px;
+  color: var(--cm-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cm-designbuy__error {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--cm-danger-text);
+}
+
+.cm-designbuy__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Glassmorphism overrides */
+.cm-designbuy__form {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}
+
+.cm-designbuy__select,
+.cm-designbuy__quantity input {
+  background: var(--cm-glass-bg-subtle);
+  border-color: var(--cm-glass-border);
+}

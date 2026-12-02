@@ -1,0 +1,168 @@
+.cm-vote {
+  margin-top: 28px;
+  padding: 22px 24px;
+  background-color: var(--cm-surface);
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-lg);
+  box-shadow: var(--cm-shadow-sm);
+  transition: background-color var(--cm-transition-normal), border-color var(--cm-transition-normal);
+}
+
+.cm-vote__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.cm-vote__title {
+  margin-bottom: 4px;
+  font-size: 1.1rem;
+  letter-spacing: -0.015em;
+  color: var(--cm-ink);
+}
+
+.cm-vote__subtitle {
+  color: var(--cm-ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.cm-vote__count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 74px;
+  line-height: 1.1;
+}
+
+.cm-vote__count strong {
+  color: var(--cm-primary);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.cm-vote__count span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cm-ink-faint);
+}
+
+.cm-vote__count-skeleton {
+  width: 54px;
+  height: 26px;
+}
+
+.cm-vote__count-error {
+  margin-top: 10px;
+  color: var(--cm-danger-text);
+  font-size: 0.82rem;
+}
+
+.cm-vote__text-button {
+  color: var(--cm-primary);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cm-vote__empty {
+  margin-top: 14px;
+  padding: 12px 14px;
+  color: var(--cm-ink-soft);
+  background-color: var(--cm-surface-alt);
+  border: 1px dashed var(--cm-line);
+  border-radius: var(--cm-radius-sm);
+  font-size: 0.86rem;
+}
+
+.cm-vote > .cm-btn {
+  margin-top: 16px;
+}
+
+.cm-vote__signin-note {
+  margin-top: 10px;
+  color: var(--cm-ink-faint);
+  font-size: 0.8rem;
+}
+
+.cm-vote__feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.cm-vote__feedback.is-neutral {
+  background-color: var(--cm-surface-alt);
+  border-color: var(--cm-line);
+  color: var(--cm-ink-soft);
+}
+
+.cm-vote__feedback.is-success {
+  background-color: var(--cm-success-soft);
+  border-color: rgba(22, 163, 74, 0.2);
+  color: var(--cm-success-text);
+}
+
+.cm-vote__feedback.is-warning {
+  background-color: var(--cm-warning-soft);
+  border-color: rgba(217, 119, 6, 0.2);
+  color: var(--cm-warning-text);
+}
+
+.cm-vote__feedback.is-error {
+  background-color: var(--cm-danger-soft);
+  border-color: rgba(220, 38, 38, 0.2);
+  color: var(--cm-danger-text);
+}
+
+.cm-vote__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  opacity: 0.75;
+  animation: cm-vote-spin 0.7s linear infinite;
+}
+
+@keyframes cm-vote-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-vote__spinner {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .cm-vote__head {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cm-vote__count {
+    align-items: flex-start;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-vote__head,
+.cm-vote__feedback,
+.cm-vote__empty {
+  background: var(--cm-card-bg);
+  -webkit-backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-md), var(--cm-glass-highlight);
+  border-radius: 14px;
+}

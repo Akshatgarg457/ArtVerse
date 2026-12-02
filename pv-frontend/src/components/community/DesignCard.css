@@ -1,0 +1,316 @@
+/* ==========================================================================
+   CustomMarket — Community Design Card & Like Control Styles
+   ========================================================================== */
+
+.cm-community-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-xl);
+  background-color: var(--cm-surface);
+  box-shadow: var(--cm-shadow-sm);
+  transition: transform var(--cm-transition-normal), box-shadow var(--cm-transition-normal), border-color var(--cm-transition-normal);
+}
+
+.cm-community-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--cm-shadow-md);
+  border-color: var(--cm-primary);
+}
+
+.cm-community-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background-color: var(--cm-surface-alt);
+}
+
+.cm-community-card__media .cm-product-image {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.28s var(--cm-ease-standard);
+}
+
+.cm-community-card:hover .cm-community-card__media .cm-product-image {
+  transform: scale(1.03);
+}
+
+.cm-community-card__badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px 11px;
+  border-radius: var(--cm-radius-pill);
+  background-color: var(--cm-surface-elevated);
+  border: 1px solid var(--cm-line);
+  color: var(--cm-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: var(--cm-shadow-sm);
+}
+
+.cm-community-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+
+.cm-community-card__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.cm-community-card__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.12rem;
+  letter-spacing: -0.015em;
+  color: var(--cm-ink);
+  line-height: 1.3;
+}
+
+.cm-community-card__own {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--cm-radius-pill);
+  background-color: var(--cm-primary-soft);
+  color: var(--cm-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cm-community-card__creator {
+  color: var(--cm-primary);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.cm-community-card__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin-top: 4px;
+}
+
+.cm-community-card__meta div {
+  min-width: 0;
+}
+
+.cm-community-card__meta-wide {
+  grid-column: 1 / -1;
+}
+
+.cm-community-card__meta dt {
+  color: var(--cm-ink-faint);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cm-community-card__meta dd {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  color: var(--cm-ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cm-community-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--cm-line);
+}
+
+.cm-community-card__secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Like control & interaction ------------------------------------------------ */
+
+.cm-like {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cm-like__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-like__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--cm-line);
+  border-radius: var(--cm-radius-pill);
+  background-color: var(--cm-surface);
+  color: var(--cm-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--cm-transition-fast), background-color var(--cm-transition-fast), border-color var(--cm-transition-fast), transform var(--cm-transition-fast);
+}
+
+.cm-like__button:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+  transform: translateY(-1px);
+}
+
+.cm-like__button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.cm-like__button.is-liked {
+  border-color: rgba(239, 68, 68, 0.35);
+  background-color: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+.cm-like__button.is-liked svg {
+  animation: cm-like-pop 0.35s var(--cm-ease-bounce);
+}
+
+@keyframes cm-like-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+  75% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cm-like__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cm-like__count {
+  color: var(--cm-ink-faint);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cm-like__count-skeleton {
+  display: inline-block;
+  width: 52px;
+  height: 14px;
+  vertical-align: middle;
+}
+
+.cm-like__spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  opacity: 0.75;
+  animation: cm-like-spin 0.7s linear infinite;
+}
+
+@keyframes cm-like-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cm-like__message {
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--cm-radius-sm);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.cm-like__message.is-success {
+  border-color: rgba(22, 163, 74, 0.2);
+  background-color: var(--cm-success-soft);
+  color: var(--cm-success-text);
+}
+
+.cm-like__message.is-warning {
+  border-color: rgba(217, 119, 6, 0.2);
+  background-color: var(--cm-warning-soft);
+  color: var(--cm-warning-text);
+}
+
+.cm-like__message.is-error {
+  border-color: rgba(220, 38, 38, 0.2);
+  background-color: var(--cm-danger-soft);
+  color: var(--cm-danger-text);
+}
+
+.cm-like__text-button {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 440px) {
+  .cm-community-card__secondary-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-community-card:hover,
+  .cm-community-card:hover .cm-community-card__media .cm-product-image,
+  .cm-like__button:hover,
+  .cm-like__button.is-liked svg {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Glassmorphism overrides */
+.cm-community-card {
+  background: var(--cm-card-bg);
+  -webkit-backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--cm-glass-blur)) saturate(1.35);
+  border: 1px solid var(--cm-glass-border);
+  box-shadow: var(--cm-shadow-md), var(--cm-glass-highlight);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform var(--cm-transition-normal), box-shadow var(--cm-transition-normal);
+}
+
+.cm-community-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--cm-shadow-lg), var(--cm-glass-highlight);
+}

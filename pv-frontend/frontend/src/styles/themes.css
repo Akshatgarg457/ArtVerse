@@ -1,0 +1,75 @@
+/* ==========================================================================
+   Semantic colour themes.  Components only reference these variables;
+   they never hard-code a hex value.
+   ========================================================================== */
+
+/* ── Light (default) ────────────────────────────────────────────────────── */
+:root,
+[data-theme='light'] {
+  --bg:               #f8fafc;
+  --surface:          #ffffff;
+  --surface-2:        #f1f5f9;
+  --border:           #e2e8f0;
+  --border-strong:    #cbd5e1;
+
+  --text:             #0f172a;
+  --text-muted:       #64748b;
+  --text-subtle:      #94a3b8;
+
+  --primary:          #167d78;
+  --primary-hover:    #0d5754;
+  --primary-soft:     #e6f4f3;
+  --primary-contrast: #ffffff;
+
+  --accent:           #F59E0B;
+  --accent-hover:     #d97706;
+  --accent-soft:      #fef3c7;
+
+  --success:          #16a34a;
+  --success-soft:     #dcfce7;
+  --danger:           #dc2626;
+  --danger-soft:      #fee2e2;
+  --warning:          #d97706;
+  --warning-soft:     #fef3c7;
+  --info:             #0284c7;
+  --info-soft:        #e0f2fe;
+
+  --input-bg:         #ffffff;
+  --input-border:     #cbd5e1;
+  --input-focus:      var(--primary);
+}
+
+/* ── Dark ───────────────────────────────────────────────────────────────── */
+[data-theme='dark'] {
+  --bg:               #0f172a;
+  --surface:          #1e293b;
+  --surface-2:        #293548;
+  --border:           #334155;
+  --border-strong:    #475569;
+
+  --text:             #f1f5f9;
+  --text-muted:       #94a3b8;
+  --text-subtle:      #64748b;
+
+  --primary:          #56c6b8;
+  --primary-hover:    #38b2a8;
+  --primary-soft:     #0d3d3a;
+  --primary-contrast: #0f172a;
+
+  --accent:           #fbbf24;
+  --accent-hover:     #f59e0b;
+  --accent-soft:      #3d2e05;
+
+  --success:          #4ade80;
+  --success-soft:     #14532d;
+  --danger:           #f87171;
+  --danger-soft:      #7f1d1d;
+  --warning:          #fbbf24;
+  --warning-soft:     #3d2e05;
+  --info:             #38bdf8;
+  --info-soft:        #0c2d42;
+
+  --input-bg:         #1e293b;
+  --input-border:     #475569;
+  --input-focus:      var(--primary);
+}
