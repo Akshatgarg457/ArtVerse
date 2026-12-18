@@ -43,9 +43,9 @@ public class BrandCommunityService {
 
     @Transactional(readOnly = true)
     public PageResponse<FeedItemDto> designs(String brandEmail, Pageable pageable) {
-        Long brandId = brandId(brandEmail);
+        brandId(brandEmail);
         Page<FeedItemDto> page = designRepository
-                .findBrandProductDesigns(brandId, DesignStatus.PUBLISHED, pageable)
+                .findByStatusOrderByCreatedAtDesc(DesignStatus.PUBLISHED, pageable)
                 .map(this::toFeedItem);
         return PageResponse.of(page);
     }
@@ -62,12 +62,9 @@ public class BrandCommunityService {
 
     @Transactional(readOnly = true)
     public CommunityDesignDetailDto designDetail(String brandEmail, Long designId) {
-        Long brandId = brandId(brandEmail);
+        brandId(brandEmail);
         Design design = designRepository.findById(designId)
                 .filter(d -> d.getStatus() == DesignStatus.PUBLISHED)
-                .filter(d -> d.getProduct() != null
-                        && d.getProduct().getBrand() != null
-                        && brandId.equals(d.getProduct().getBrand().getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Design", designId));
         return toDetail(design);
     }

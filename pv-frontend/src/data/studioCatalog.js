@@ -253,10 +253,9 @@ export const STUDIO_PRODUCTS = [
 ];
 
 export function formatStudioPrice(amount, currency) {
-  const value = Number(amount) || 0;
-  if (currency === 'INR') {
-    return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-  }
+  if (amount == null || !Number.isFinite(Number(amount))) return 'Price at checkout';
+  const value = Number(amount);
+  if (currency === 'INR') return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   return `$${value.toFixed(2)}`;
 }
 

@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas as FabricCanvas, FabricImage, IText } from 'fabric';
 import { STUDIO_COLORS, STUDIO_SIZES, STUDIO_FABRICS, formatStudioPrice } from '../../data/studioCatalog';
 import { ProductSilhouette } from './ProductSilhouettes';
 import ProductPreview3D from './ProductPreview3D';
+import StudioMockupGallery from './StudioMockupGallery';
 import Button from '../common/Button';
 import Dialog from '../common/Dialog';
 import { addCartItem } from '../../services/cart';
-import { createDesign } from '../../services/designs';
+import { saveDesignWithPreviewFallback } from '../../services/designs';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import './ManualStudioWorkspace.css';
+
+const StableProductSilhouette = memo(ProductSilhouette);
+const draftKeyFor = (productId, typeId) => `pv_studio_draft_${productId}_${typeId}`;
 
 const STICKERS = [
   { id: 'flame', label: '🔥 Flame', text: '🔥' },
@@ -27,6 +31,11 @@ const STICKERS = [
 ];
 
 const FONTS = ['Impact', 'Arial', 'Times New Roman', 'Courier New', 'Georgia', 'Trebuchet MS', 'Verdana'];
+const STUDIO_INSPECTOR_SECTIONS = [
+  { id: 'artwork', label: 'Artwork' },
+  { id: 'product', label: 'Product' },
+  { id: 'guided', label: 'Guided art' },
+];
 
 const QUICK_TEXT_COLORS = [
   { hex: '#FFFFFF', name: 'White' },
@@ -66,6 +75,7 @@ export function ManualStudioWorkspace({
   initialArtworkUrl = null,
   initialColor = null,
   initialSize = 'L',
+  initialSavedDesign = null,
   onBackToSelection,
 }) {
   const navigate = useNavigate();
@@ -73,19 +83,31 @@ export function ManualStudioWorkspace({
   const canvasRef = useRef(null);
   const fabricRef = useRef(null);
   const fileInputRef = useRef(null);
+  const savedIdRef = useRef(initialSavedDesign?.id ?? null);
+  const serverIdRef = useRef(initialSavedDesign?.status ||
+    (Number(initialSavedDesign?.id) > 0 && Number(initialSavedDesign?.id) < 1_000_000_000_000)
+    ? initialSavedDesign?.id : null);
+  const draftSavedRef = useRef(false);
+  const draftKey = draftKeyFor(product.id, selectedType.id);
+  const [restoredDraft] = useState(() => {
+    if (initialArtworkUrl) return null;
+    try { return JSON.parse(localStorage.getItem(draftKey)); } catch { return null; }
+  });
 
   // Separate Canvas Memory for Front and Back Views
-  const frontCanvasJsonRef = useRef(null);
-  const backCanvasJsonRef = useRef(null);
+  const frontCanvasJsonRef = useRef(restoredDraft?.front || null);
+  const backCanvasJsonRef = useRef(restoredDraft?.back || null);
+  const activePlacementRef = useRef(restoredDraft?.placement || 'front');
   const [frontThumbnail, setFrontThumbnail] = useState(initialArtworkUrl);
   const [backThumbnail, setBackThumbnail] = useState(null);
 
   // Studio States
   const defaultGarmentColor = initialColor || selectedType?.defaultColor || '#FFFFFF';
   const [viewMode, setViewMode] = useState('2d'); // '2d' or '3d'
-  const [color, setColor] = useState(defaultGarmentColor);
-  const [designName, setDesignName] = useState(`${selectedType.name} Custom Design`);
-  const [placement, setPlacement] = useState('front'); // 'front' or 'back'
+  const [color, setColor] = useState(restoredDraft?.color || defaultGarmentColor);
+  const [designName, setDesignName] = useState(initialSavedDesign?.name || restoredDraft?.name || '');
+  const [placement, setPlacement] = useState(restoredDraft?.placement || 'front'); // 'front' or 'back'
+  const [inspectorSection, setInspectorSection] = useState('artwork');
 
   // Garment Fabric / Material State (Cotton, Silk, etc.)
   const [selectedFabric, setSelectedFabric] = useState(STUDIO_FABRICS[0]);
@@ -119,6 +141,9 @@ export function ManualStudioWorkspace({
 
   // Dialogs & Toast
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [hasSavedDesign, setHasSavedDesign] = useState(Boolean(initialSavedDesign));
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [saveNameError, setSaveNameError] = useState('');
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -129,11 +154,14 @@ export function ManualStudioWorkspace({
   };
 
   // Sync active view's thumbnail
-  const syncActiveThumbnail = () => {
-    if (!fabricRef.current) return;
+  const syncActiveThumbnail = useCallback(() => {
+    const side = activePlacementRef.current;
+    if (!fabricRef.current || !side) return;
     try {
-      const dataUrl = fabricRef.current.toDataURL({ format: 'png', quality: 0.9 });
-      if (placement === 'front') {
+      const dataUrl = fabricRef.current.getObjects().length
+        ? fabricRef.current.toDataURL({ format: 'png', quality: 0.9 })
+        : null;
+      if (side === 'front') {
         setFrontThumbnail(dataUrl);
       } else {
         setBackThumbnail(dataUrl);
@@ -142,7 +170,7 @@ export function ManualStudioWorkspace({
     } catch (e) {
       console.error('Thumbnail sync error', e);
     }
-  };
+  }, []);
 
   // Initialize Fabric Canvas
   useEffect(() => {
@@ -154,6 +182,8 @@ export function ManualStudioWorkspace({
       backgroundColor: 'transparent',
       selection: true, // Enables box drag-to-select multiple objects at once
       preserveObjectStacking: true,
+      renderOnAddRemove: false,
+      enableRetinaScaling: false,
     });
 
     fabricRef.current = fabric;
@@ -168,19 +198,22 @@ export function ManualStudioWorkspace({
     fabric.on('selection:updated', updateSelection);
     fabric.on('selection:cleared', () => setSelectedObjects([]));
 
-    fabric.on('object:modified', syncActiveThumbnail);
-    fabric.on('object:added', syncActiveThumbnail);
-    fabric.on('object:removed', syncActiveThumbnail);
+    // Export only when opening previews, switching sides, printing or saving.
+    // Canvas gestures should never encode PNGs or update the entire React tree.
 
     // Load initial artwork on front view if provided
-    if (initialArtworkUrl) {
+    const draftCanvas = restoredDraft?.placement === 'back' ? restoredDraft.back : restoredDraft?.front;
+    if (draftCanvas) {
+      fabric.loadFromJSON(draftCanvas).then(() => fabric.requestRenderAll()).catch(() => {});
+    } else if (initialArtworkUrl) {
       FabricImage.fromURL(initialArtworkUrl, { crossOrigin: 'anonymous' })
         .then((img) => {
+          if (fabricRef.current !== fabric) return;
           img.scaleToWidth(220);
           img.set({ left: 50, top: 70 });
           fabric.add(img);
           fabric.setActiveObject(img);
-          fabric.renderAll();
+          fabric.requestRenderAll();
           syncActiveThumbnail();
         })
         .catch((err) => console.error('Failed to load initial image', err));
@@ -190,7 +223,47 @@ export function ManualStudioWorkspace({
       fabric.dispose();
       fabricRef.current = null;
     };
-  }, []);
+  }, [initialArtworkUrl, restoredDraft, syncActiveThumbnail]);
+
+  // Save editable objects without encoding a PNG during drag and scale gestures.
+  useEffect(() => {
+    const fabric = fabricRef.current;
+    if (!fabric) return undefined;
+    let timer;
+    const persist = () => {
+      if (draftSavedRef.current) return;
+      const current = fabric.toJSON();
+      const front = placement === 'front' ? current : frontCanvasJsonRef.current;
+      const back = placement === 'back' ? current : backCanvasJsonRef.current;
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({
+          front, back, placement, color, name: designName, updatedAt: Date.now(),
+        }));
+      } catch {
+        // Browser storage can fill up when a design contains large uploaded images.
+      }
+    };
+    const schedule = () => {
+      draftSavedRef.current = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(persist, 700);
+    };
+    fabric.on('object:added', schedule);
+    fabric.on('object:removed', schedule);
+    fabric.on('object:modified', schedule);
+    fabric.on('text:changed', schedule);
+    schedule();
+    window.addEventListener('pagehide', persist);
+    return () => {
+      window.clearTimeout(timer);
+      persist();
+      window.removeEventListener('pagehide', persist);
+      fabric.off('object:added', schedule);
+      fabric.off('object:removed', schedule);
+      fabric.off('object:modified', schedule);
+      fabric.off('text:changed', schedule);
+    };
+  }, [draftKey, placement, color, designName]);
 
   // Multi-size selection handler: toggle size on / off
   const handleToggleSize = (sizeId) => {
@@ -225,35 +298,34 @@ export function ManualStudioWorkspace({
 
   // Switch between Front View and Back View with independent canvas states
   const handleSwitchPlacement = async (targetPlacement) => {
-    if (targetPlacement === placement || !fabricRef.current) return;
+    const fabric = fabricRef.current;
+    if (targetPlacement === placement || !fabric || !activePlacementRef.current) return;
 
-    // 1. Snapshot current active canvas & thumbnail
-    const currentJson = fabricRef.current.toJSON();
-    const currentThumb = fabricRef.current.toDataURL({ format: 'png', quality: 0.9 });
-
+    syncActiveThumbnail();
+    const currentJson = fabric.toJSON();
     if (placement === 'front') {
       frontCanvasJsonRef.current = currentJson;
-      setFrontThumbnail(currentThumb);
     } else {
       backCanvasJsonRef.current = currentJson;
-      setBackThumbnail(currentThumb);
     }
 
-    // 2. Clear canvas for target view
-    fabricRef.current.clear();
-    fabricRef.current.backgroundColor = 'transparent';
+    activePlacementRef.current = null;
+    fabric.clear();
+    fabric.backgroundColor = 'transparent';
     setSelectedObjects([]);
 
-    // 3. Load target view's data
     const targetJson = targetPlacement === 'front' ? frontCanvasJsonRef.current : backCanvasJsonRef.current;
-    if (targetJson && targetJson.objects && targetJson.objects.length > 0) {
-      await fabricRef.current.loadFromJSON(targetJson);
-      fabricRef.current.requestRenderAll();
-    } else {
-      fabricRef.current.requestRenderAll();
+    try {
+      if (targetJson?.objects?.length) await fabric.loadFromJSON(targetJson);
+    } catch {
+      showToast('Unable to load artwork on this side.');
     }
 
+    if (fabricRef.current !== fabric) return;
+    activePlacementRef.current = targetPlacement;
     setPlacement(targetPlacement);
+    fabric.requestRenderAll();
+    syncActiveThumbnail();
   };
 
   // Switch to 3D View
@@ -314,7 +386,7 @@ export function ManualStudioWorkspace({
       img.set({ left: 70, top: 110 });
       fabricRef.current.add(img);
       fabricRef.current.setActiveObject(img);
-      fabricRef.current.renderAll();
+      fabricRef.current.requestRenderAll();
       syncActiveThumbnail();
       showToast(`✨ AI Artwork added to ${placement.toUpperCase()} view!`);
       setAiPrompt('');
@@ -358,7 +430,7 @@ export function ManualStudioWorkspace({
 
     fabricRef.current.add(text);
     fabricRef.current.setActiveObject(text);
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
     setTextInput('');
   };
 
@@ -375,7 +447,7 @@ export function ManualStudioWorkspace({
 
     fabricRef.current.add(text);
     fabricRef.current.setActiveObject(text);
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
   };
 
   // Upload Local Image
@@ -391,7 +463,7 @@ export function ManualStudioWorkspace({
           img.set({ left: 75, top: 110 });
           fabricRef.current.add(img);
           fabricRef.current.setActiveObject(img);
-          fabricRef.current.renderAll();
+          fabricRef.current.requestRenderAll();
         })
         .catch((err) => console.error('Failed to load image', err));
     };
@@ -407,7 +479,7 @@ export function ManualStudioWorkspace({
 
     active.forEach((obj) => fabricRef.current.remove(obj));
     fabricRef.current.discardActiveObject();
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
     setSelectedObjects([]);
     showToast(`Deleted ${active.length} item(s)`);
   };
@@ -425,7 +497,7 @@ export function ManualStudioWorkspace({
       });
       fabricRef.current.add(cloned);
     }
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
     showToast(`Duplicated ${active.length} item(s)`);
   };
 
@@ -436,14 +508,14 @@ export function ManualStudioWorkspace({
       obj.centerH();
       obj.setCoords();
     });
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
   };
 
   const handleBringForward = () => {
     const active = fabricRef.current?.getActiveObject();
     if (active && fabricRef.current) {
       fabricRef.current.bringObjectForward(active);
-      fabricRef.current.renderAll();
+      fabricRef.current.requestRenderAll();
     }
   };
 
@@ -451,7 +523,7 @@ export function ManualStudioWorkspace({
     const active = fabricRef.current?.getActiveObject();
     if (active && fabricRef.current) {
       fabricRef.current.sendObjectBackwards(active);
-      fabricRef.current.renderAll();
+      fabricRef.current.requestRenderAll();
     }
   };
 
@@ -460,7 +532,7 @@ export function ManualStudioWorkspace({
     if (!fabricRef.current) return;
     fabricRef.current.clear();
     fabricRef.current.backgroundColor = 'transparent';
-    fabricRef.current.renderAll();
+    fabricRef.current.requestRenderAll();
     setSelectedObjects([]);
     if (placement === 'front') {
       frontCanvasJsonRef.current = null;
@@ -488,15 +560,29 @@ export function ManualStudioWorkspace({
   };
 
   // Pricing calculations
-  const catalogProductId = selectedType.catalogProductId ?? product.id;
-  const unitPrice = parseFloat(selectedType.basePrice) + selectedFabric.priceDelta;
+  // The selected physical style determines the catalog product. A link from a
+  // previous page may point to another style in the same category.
+  const catalogProductId = selectedType.catalogProductId ?? null;
+  const unitPrice = selectedType.basePrice == null ? null : Number(selectedType.basePrice);
   const totalUnits = Object.values(sizeQuantities).reduce((acc, q) => acc + q, 0) || 1;
-  const totalPrice = unitPrice * totalUnits;
+  const totalPrice = unitPrice == null ? null : unitPrice * totalUnits;
   const formatPrice = (value) => formatStudioPrice(value, selectedType.currency);
 
   // Save Design (Dual front & back persistence + fabric + multi-sizes)
   const handleSave = async () => {
     if (!fabricRef.current) return;
+    const name = designName.trim();
+    if (!name) {
+      setSaveNameError('Give this design a name before saving.');
+      return;
+    }
+    const localDesigns = JSON.parse(localStorage.getItem('pv_saved_designs') || '[]');
+    if (localDesigns.some(item => String(item.id) !== String(savedIdRef.current) &&
+      item.name?.trim().toLowerCase() === name.toLowerCase())) {
+      setSaveNameError('That name is already used. Open the existing design to update it.');
+      return;
+    }
+    setSaveNameError('');
     setIsSaving(true);
 
     try {
@@ -517,9 +603,9 @@ export function ManualStudioWorkspace({
       const primaryThumb = fThumb || bThumb || currentThumb;
 
       const designPayload = {
-        name: designName.trim() || `${product.name} Custom Design`,
+        name,
         description: `${product.name} (${selectedType.name}) in ${color}, Fabric: ${selectedFabric.name}, Sizes: ${selectedSizes.join(', ')}`,
-        productId: catalogProductId,
+        productId: /^\d+$/.test(String(catalogProductId)) ? Number(catalogProductId) : null,
         selectedColor: color,
         selectedSize: selectedSizes.join(', '),
         selectedFabric: selectedFabric.name,
@@ -534,21 +620,33 @@ export function ManualStudioWorkspace({
       };
 
       // Save via Backend API if authenticated
-      let backendId = null;
+      let backendId = serverIdRef.current;
+      let backendSaveFailed = false;
+      let previewSkipped = false;
       if (isAuthenticated) {
         try {
-          const res = await createDesign(designPayload);
-          if (res?.id) backendId = res.id;
+          const result = await saveDesignWithPreviewFallback(designPayload, backendId);
+          if (result.design?.id) backendId = result.design.id;
+          previewSkipped = result.previewSkipped;
+          serverIdRef.current = backendId;
         } catch (apiErr) {
+          if (apiErr.response?.status === 409) {
+            setSaveNameError(apiErr.response.data?.message || 'A design with this name already exists.');
+            return;
+          }
+          backendSaveFailed = true;
           console.warn('Backend save error, persisting locally', apiErr);
         }
       }
 
       // Save to Local Storage (always reliable!)
-      const localDesigns = JSON.parse(localStorage.getItem('pv_saved_designs') || '[]');
       const newSavedItem = {
-        id: backendId || Date.now(),
+        id: backendId || savedIdRef.current || Date.now(),
+        status: backendId ? 'DRAFT' : null,
+        productId: designPayload.productId,
         name: designPayload.name,
+        categoryId: product.id,
+        typeId: selectedType.id,
         productName: product.name,
         typeName: selectedType.name,
         color,
@@ -562,14 +660,25 @@ export function ManualStudioWorkspace({
         backPreviewUrl: bThumb,
         frontArtworkJson: fJson,
         backArtworkJson: bJson,
-        createdAt: new Date().toISOString(),
+        createdAt: localDesigns.find(item => String(item.id) === String(savedIdRef.current))?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
 
-      const updatedList = [newSavedItem, ...localDesigns.filter((d) => d.id !== newSavedItem.id)].slice(0, 50);
+      const updatedList = [newSavedItem, ...localDesigns.filter((d) =>
+        String(d.id) !== String(newSavedItem.id) && String(d.id) !== String(savedIdRef.current))].slice(0, 50);
       localStorage.setItem('pv_saved_designs', JSON.stringify(updatedList));
+      savedIdRef.current = newSavedItem.id;
+      setHasSavedDesign(true);
+      setShowSaveDialog(false);
+      draftSavedRef.current = true;
+      localStorage.removeItem(draftKey);
+      setViewMode('mockup');
 
-      showToast(`✓ Design "${newSavedItem.name}" saved!`, {
+      showToast(backendSaveFailed
+        ? 'Saved in this browser. Database save failed, so it is not available on other devices.'
+        : previewSkipped
+          ? 'Design saved. This backend cannot store the preview image until it is updated.'
+        : `✓ Design "${newSavedItem.name}" saved!`, {
         label: 'View in My Designs →',
         onClick: () => navigate('/designs'),
       });
@@ -617,7 +726,7 @@ export function ManualStudioWorkspace({
     <div className="manual-studio-root">
       {/* Toast Notification with action link */}
       {toastMessage && (
-        <div className="studio-toast">
+        <div className="studio-toast" role="status">
           <span>{toastMessage.text}</span>
           {toastMessage.action && (
             <button
@@ -635,78 +744,89 @@ export function ManualStudioWorkspace({
       <div className="studio-topbar">
         <div className="studio-breadcrumbs">
           <Button variant="ghost" size="sm" onClick={onBackToSelection}>
-            ← Change Product / Mode
+            ← Setup
           </Button>
-          <span className="crumb-sep">/</span>
-          <span className="crumb-product">{product.name}</span>
-          <span className="crumb-sep">/</span>
-          <span className="crumb-type">{selectedType.name}</span>
+          <div>
+            <h1>Design workspace</h1>
+            <span className="crumb-type">{selectedType.name}</span>
+          </div>
         </div>
 
         <div className="studio-name-input-group">
           <input
             type="text"
+            aria-label="Design name"
             className="studio-design-name"
             value={designName}
+            maxLength={255}
             onChange={(e) => setDesignName(e.target.value)}
             placeholder="Name your design"
           />
         </div>
 
         {/* 3D / 2D View Switcher */}
-        <div className="view-mode-switch">
+        <div className="view-mode-switch" role="group" aria-label="Preview mode">
+          <button type="button" className={`view-btn ${viewMode === 'mockup' ? 'is-active' : ''}`}
+            aria-pressed={viewMode === 'mockup'} onClick={() => { syncActiveThumbnail(); setViewMode('mockup'); }}>
+            Mockups
+          </button>
           <button
             type="button"
             className={`view-btn ${viewMode === '2d' ? 'is-active' : ''}`}
+            aria-pressed={viewMode === '2d'}
             onClick={() => setViewMode('2d')}
           >
-            🎨 2D Canvas Editor
+            2D canvas
           </button>
           <button
             type="button"
             className={`view-btn ${viewMode === '3d' ? 'is-active' : ''}`}
+            aria-pressed={viewMode === '3d'}
             onClick={handleSwitchTo3D}
           >
-            🌐 3D Model View
+            3D preview
           </button>
         </div>
       </div>
 
       {/* Main Studio Grid */}
-      <div className="studio-main-grid">
+      {viewMode === 'mockup' && <StudioMockupGallery product={product} selectedType={selectedType}
+        color={color} frontArtwork={frontThumbnail} backArtwork={backThumbnail} />}
+      <div className="studio-main-grid" hidden={viewMode === 'mockup'}>
         {/* ================= LEFT / CENTER: CANVAS & PREVIEW ================= */}
         <div className="studio-viewport-card">
           <div className="viewport-header">
             <span className="viewport-tag">
               {viewMode === '2d'
-                ? `2D Printable Zone (${placement.toUpperCase()})`
-                : '3D Orbit Model Preview'}
+                ? 'Print layout'
+                : 'Product preview'}
             </span>
             {/* Front & Back View Toggle */}
-            <div className="viewport-placement-toggle">
+            <div className="viewport-placement-toggle" role="group" aria-label="Product side">
               <button
                 type="button"
                 className={`placement-btn ${placement === 'front' ? 'is-active' : ''}`}
+                aria-pressed={placement === 'front'}
                 onClick={() => handleSwitchPlacement('front')}
               >
-                Front View
+                Front
               </button>
               <button
                 type="button"
                 className={`placement-btn ${placement === 'back' ? 'is-active' : ''}`}
+                aria-pressed={placement === 'back'}
                 onClick={() => handleSwitchPlacement('back')}
               >
-                Back View
+                Back
               </button>
             </div>
           </div>
 
           <div className="viewport-stage">
-            {viewMode === '2d' ? (
-              <div className="stage-2d-assembly">
+              <div className="stage-2d-assembly" hidden={viewMode !== '2d'}>
                 {/* Product Vector Silhouette with distinct Front / Back details */}
                 <div className="silhouette-container">
-                  <ProductSilhouette
+                  <StableProductSilhouette
                     categoryId={product.id}
                     typeId={selectedType.silhouette || selectedType.id}
                     color={color}
@@ -717,14 +837,15 @@ export function ManualStudioWorkspace({
                 {/* Fabric Canvas Overlay (Printable Area) */}
                 <div className="printable-canvas-frame">
                   <div className="canvas-guideline-header">
-                    Print Zone &middot; {placement.toUpperCase()}
+                    Print area
                   </div>
                   <canvas ref={canvasRef} />
                 </div>
               </div>
-            ) : (
+            {viewMode === '3d' && (
               <div className="stage-3d-assembly">
                 <ProductPreview3D
+                  categoryId={product.id}
                   artworkUrl={artworkUrl}
                   frontArtworkUrl={frontThumbnail}
                   backArtworkUrl={backThumbnail}
@@ -794,339 +915,349 @@ export function ManualStudioWorkspace({
           <div className="viewport-footer-hint">
             {viewMode === '2d' ? (
               <span>
-                💡 <strong>Tip:</strong> Drag a box or hold <strong>Shift + Click</strong> to select multiple elements at once &middot; Switch between Front and Back views anytime.
+                Drag a box or use <strong>Shift + click</strong> to select multiple elements.
               </span>
             ) : (
               <span>
-                💡 Drag with mouse to rotate 360° &middot; Right-click or drag two fingers to pan &middot; Scroll to zoom.
+                Drag to rotate, right-drag or use two fingers to pan, and scroll to zoom.
               </span>
             )}
           </div>
         </div>
 
         {/* ================= RIGHT: CONTROLS & DESIGN TOOLS ================= */}
-        <div className="studio-controls-sidebar">
-          {/* Garment Specs (always visible) */}
-          <div className="tab-pane-fade">
-              {/* Section 1: Color Picker */}
-              <div className="control-section">
-                <div className="section-title-row">
-                  <h4>🎨 Garment Color</h4>
-                  <span className="color-hex-label">{color}</span>
-                </div>
-                <div className="color-palette-grid">
-                  {STUDIO_COLORS.map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      title={c.name}
-                      className={`color-pill-btn ${color.toLowerCase() === c.hex.toLowerCase() ? 'is-selected' : ''}`}
-                      style={{ backgroundColor: c.hex }}
-                      onClick={() => handleColorChange(c.hex)}
-                    />
-                  ))}
-                </div>
-                <div className="custom-color-row">
-                  <label htmlFor="customColorPicker">Custom Shade:</label>
-                  <input
-                    id="customColorPicker"
-                    type="color"
-                    value={color}
-                    onChange={(e) => handleColorChange(e.target.value)}
+        <aside className="studio-controls-sidebar" aria-label="Workspace controls">
+          <div className="studio-inspector-nav" role="group" aria-label="Tool category">
+            {STUDIO_INSPECTOR_SECTIONS.map(({ id, label }) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={inspectorSection === id}
+                onClick={() => setInspectorSection(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="studio-inspector-panel" hidden={inspectorSection !== 'product'}>
+            {/* Section 1: Color Picker */}
+            <div className="control-section">
+              <div className="section-title-row">
+                <h4>Product color</h4>
+                <span className="color-hex-label">{color}</span>
+              </div>
+              <div className="color-palette-grid">
+                {STUDIO_COLORS.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    title={c.name}
+                    aria-label={c.name}
+                    aria-pressed={color.toLowerCase() === c.hex.toLowerCase()}
+                    className={`color-pill-btn ${color.toLowerCase() === c.hex.toLowerCase() ? 'is-selected' : ''}`}
+                    style={{ backgroundColor: c.hex }}
+                    onClick={() => handleColorChange(c.hex)}
                   />
-                  <span className="contrast-hint-badge">
-                    {isDarkColor(color) ? '🌙 Dark garment (Auto white text)' : '☀️ Light garment'}
-                  </span>
-                </div>
+                ))}
               </div>
-
-              {/* Section 2: Garment Type / Fabric (Cotton, Silk, etc.) */}
-              <div className="control-section">
-                <div className="section-title-row">
-                  <h4>🧵 Garment Fabric / Material</h4>
-                  <span className="fabric-active-badge">{selectedFabric.badge}</span>
-                </div>
-                <div className="fabric-chips-grid">
-                  {STUDIO_FABRICS.map((fab) => (
-                    <div
-                      key={fab.id}
-                      className={`fabric-chip-card ${selectedFabric.id === fab.id ? 'is-active' : ''}`}
-                      onClick={() => setSelectedFabric(fab)}
-                    >
-                      <div className="fabric-card-top">
-                        <span className="fabric-icon">{fab.icon}</span>
-                        <strong className="fabric-name">{fab.name}</strong>
-                        {fab.priceDelta > 0 && (
-                          <span className="fabric-delta">+{formatPrice(fab.priceDelta)}</span>
-                        )}
-                      </div>
-                      <p className="fabric-desc">{fab.desc}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section 3: Multiple Size Selection */}
-              <div className="control-section">
-                <div className="section-title-row">
-                  <h4>📏 Select Sizes (Multiple)</h4>
-                  <span className="size-fit-badge">{selectedType.fit}</span>
-                </div>
-                <p className="section-hint-text">
-                  Click sizes to select/unselect multiple. Use +/- to adjust units for each size.
-                </p>
-                <div className="multi-size-grid">
-                  {STUDIO_SIZES.map((s) => {
-                    const isSelected = selectedSizes.includes(s.id);
-                    const qty = sizeQuantities[s.id] || 0;
-                    return (
-                      <div
-                        key={s.id}
-                        className={`multi-size-card ${isSelected ? 'is-selected' : ''}`}
-                      >
-                        <div
-                          className="size-click-zone"
-                          onClick={() => handleToggleSize(s.id)}
-                        >
-                          <span className="size-checkbox">{isSelected ? '✓' : ''}</span>
-                          <strong className="size-label">{s.label}</strong>
-                          <span className="size-chest-text">{s.chest}</span>
-                        </div>
-
-                        {isSelected && (
-                          <div className="size-qty-stepper">
-                            <button
-                              type="button"
-                              className="qty-btn"
-                              onClick={() => handleUpdateSizeQty(s.id, -1)}
-                            >
-                              -
-                            </button>
-                            <span className="qty-number">{qty}</span>
-                            <button
-                              type="button"
-                              className="qty-btn"
-                              onClick={() => handleUpdateSizeQty(s.id, 1)}
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="selected-sizes-summary">
-                  <span>Selected:</span>
-                  <strong>
-                    {selectedSizes.map((s) => `${s} (${sizeQuantities[s] || 1})`).join(', ')}
-                  </strong>
-                  <span className="total-units-badge">({totalUnits} pcs total)</span>
-                </div>
+              <div className="custom-color-row">
+                <label htmlFor="customColorPicker">Custom Shade:</label>
+                <input
+                  id="customColorPicker"
+                  type="color"
+                  value={color}
+                  onChange={(e) => handleColorChange(e.target.value)}
+                />
+                <span className="contrast-hint-badge">
+                  {isDarkColor(color) ? '🌙 Dark garment (Auto white text)' : '☀️ Light garment'}
+                </span>
               </div>
             </div>
 
-            {/* Design & AI Tools (default) */}
-            <div className="tab-pane-fade">
-              {/* Section 4: Design Tools (With AI Generator!) */}
-              <div className="control-section">
-                <div className="section-title-row">
-                  <h4>✨ Design on {placement.toUpperCase()}</h4>
-                  <span className="active-view-badge">Active: {placement.toUpperCase()} View</span>
+            {/* Section 2: Garment Type / Fabric (Cotton, Silk, etc.) */}
+            <div className="control-section">
+              <div className="section-title-row">
+                <h4>Material</h4>
+                <span className="fabric-active-badge">{selectedFabric.badge}</span>
+              </div>
+              <div className="fabric-chips-grid">
+                {STUDIO_FABRICS.map((fab) => (
+                  <button
+                    key={fab.id}
+                    type="button"
+                    aria-pressed={selectedFabric.id === fab.id}
+                    className={`fabric-chip-card ${selectedFabric.id === fab.id ? 'is-active' : ''}`}
+                    onClick={() => setSelectedFabric(fab)}
+                  >
+                    <span className="fabric-card-top">
+                      <strong className="fabric-name">{fab.name}</strong>
+                    </span>
+                    <span className="fabric-desc">{fab.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Section 3: Multiple Size Selection */}
+            <div className="control-section">
+              <div className="section-title-row">
+                <h4>Sizes and quantities</h4>
+                <span className="size-fit-badge">{selectedType.fit}</span>
+              </div>
+              <p className="section-hint-text">
+                Click sizes to select/unselect multiple. Use +/- to adjust units for each size.
+              </p>
+              <div className="multi-size-grid">
+                {STUDIO_SIZES.map((s) => {
+                  const isSelected = selectedSizes.includes(s.id);
+                  const qty = sizeQuantities[s.id] || 0;
+                  return (
+                    <div
+                      key={s.id}
+                      className={`multi-size-card ${isSelected ? 'is-selected' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="size-click-zone"
+                        aria-pressed={isSelected}
+                        onClick={() => handleToggleSize(s.id)}
+                      >
+                        <span className="size-checkbox">{isSelected ? '✓' : ''}</span>
+                        <strong className="size-label">{s.label}</strong>
+                        <span className="size-chest-text">{s.chest}</span>
+                      </button>
+
+                      {isSelected && (
+                        <div className="size-qty-stepper">
+                          <button
+                            type="button"
+                            className="qty-btn"
+                            aria-label={`Decrease size ${s.label} quantity`}
+                            onClick={() => handleUpdateSizeQty(s.id, -1)}
+                          >
+                            -
+                          </button>
+                          <span className="qty-number">{qty}</span>
+                          <button
+                            type="button"
+                            className="qty-btn"
+                            aria-label={`Increase size ${s.label} quantity`}
+                            onClick={() => handleUpdateSizeQty(s.id, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="selected-sizes-summary">
+                <span>Selected:</span>
+                <strong>
+                  {selectedSizes.map((s) => `${s} (${sizeQuantities[s] || 1})`).join(', ')}
+                </strong>
+                <span className="total-units-badge">({totalUnits} pcs total)</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="studio-inspector-panel" hidden={inspectorSection !== 'artwork'}>
+            <div className="control-section studio-artwork-tools">
+              <form onSubmit={handleAddText} className="tool-form-box">
+                <span className="tool-sublabel">Text</span>
+                <div className="text-input-row">
+                  <input
+                    type="text"
+                    aria-label="Artwork text"
+                    placeholder="Enter custom slogan or text..."
+                    value={textInput}
+                    onChange={(e) => setTextInput(e.target.value)}
+                    className="tool-text-input"
+                  />
+                  <Button type="submit" variant="primary" size="sm">
+                    Add Text
+                  </Button>
                 </div>
 
-                {/* AI Generator In Manual Studio */}
-                <div className="tool-ai-generator-box">
-                  <div className="tool-header-accent">
-                    <span className="ai-icon">🤖</span>
-                    <div>
-                      <strong className="tool-sublabel">Generate & Add AI Artwork</strong>
-                      <p className="tool-mini-desc">Describe your idea to generate AI artwork directly onto the canvas.</p>
-                    </div>
-                  </div>
-
-                  <div className="ai-style-tags-row">
-                    {AI_QUICK_STYLES.map((st) => (
+                {/* Quick High-Contrast Text Color Swatches */}
+                <div className="quick-text-colors-row">
+                  <span className="quick-color-label">Text Color:</span>
+                  <div className="quick-color-pills">
+                    {QUICK_TEXT_COLORS.map((qc) => (
                       <button
-                        key={st.id}
+                        key={qc.hex}
                         type="button"
-                        className={`ai-style-tag-btn ${aiSelectedStyle === st.id ? 'is-active' : ''}`}
-                        onClick={() => {
-                          setAiSelectedStyle(st.id);
-                          setAiPrompt(st.prompt);
-                        }}
-                      >
-                        {st.label}
-                      </button>
+                        title={qc.name}
+                        className={`quick-color-btn ${textColor.toLowerCase() === qc.hex.toLowerCase() ? 'is-active' : ''}`}
+                        style={{ backgroundColor: qc.hex }}
+                        onClick={() => setTextColor(qc.hex)}
+                      />
                     ))}
                   </div>
+                </div>
 
-                  <div className="ai-prompt-input-row">
-                    <textarea
-                      rows={2}
-                      className="ai-studio-prompt-input"
-                      placeholder="e.g. Glowing cybernetic tiger with graffiti neon splatter..."
-                      value={aiPrompt}
-                      onChange={(e) => setAiPrompt(e.target.value)}
+                <div className="text-options-row">
+                  <select
+                    value={fontFamily}
+                    onChange={(e) => setFontFamily(e.target.value)}
+                    className="font-select"
+                  >
+                    {FONTS.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="text-color-picker" title="Custom Text Color">
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      title="Text Color"
                     />
                   </div>
 
-                  <div className="ai-prompt-footer">
+                  <div className="font-size-slider">
+                    <span>{fontSize}px</span>
+                    <input
+                      type="range"
+                      min="16"
+                      max="72"
+                      value={fontSize}
+                      onChange={(e) => setFontSize(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+              </form>
+
+              {/* Upload Image */}
+              <div className="tool-upload-box">
+                <span className="tool-sublabel">Upload artwork</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png, image/jpeg, image/svg+xml"
+                  style={{ display: 'none' }}
+                  onChange={handleImageUpload}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="upload-trigger-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Choose file · PNG, JPG, SVG
+                </Button>
+              </div>
+
+              {/* Stickers & Graphics */}
+              <div className="tool-stickers-box">
+                <span className="tool-sublabel">Stickers</span>
+                <div className="stickers-grid">
+                  {STICKERS.map((stk) => (
                     <button
+                      key={stk.id}
                       type="button"
-                      className="ai-randomize-btn"
+                      className="sticker-btn"
+                      title={stk.label}
+                      onClick={() => handleAddSticker(stk)}
+                    >
+                      {stk.text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Object Actions (Delete / Clear) */}
+              <div className="canvas-management-row">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={selectedObjects.length === 0}
+                  onClick={handleDeleteSelected}
+                >
+                  🗑️ Delete ({selectedObjects.length || 0})
+                </Button>
+                <Button variant="ghost" size="sm" onClick={handleClearCanvas}>
+                  🧹 Clear {placement.toUpperCase()}
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="studio-inspector-panel" hidden={inspectorSection !== 'guided'}>
+            <div className="control-section">
+              <div className="tool-ai-generator-box">
+                <div className="tool-header-accent">
+                  <div>
+                    <strong className="tool-sublabel">Create a starter graphic</strong>
+                    <p className="tool-mini-desc">Pick a preset and edit its text before adding it to the canvas.</p>
+                  </div>
+                </div>
+
+                <div className="ai-style-tags-row">
+                  {AI_QUICK_STYLES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      className={`ai-style-tag-btn ${aiSelectedStyle === st.id ? 'is-active' : ''}`}
                       onClick={() => {
-                        const rnd = AI_QUICK_STYLES[Math.floor(Math.random() * AI_QUICK_STYLES.length)];
-                        setAiSelectedStyle(rnd.id);
-                        setAiPrompt(rnd.prompt);
+                        setAiSelectedStyle(st.id);
+                        setAiPrompt(st.prompt);
                       }}
                     >
-                      🎲 Random Idea
+                      {st.label}
                     </button>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={isGeneratingAi}
-                      onClick={handleGenerateAndAddAiDesign}
-                      className="ai-insert-canvas-btn"
-                    >
-                      {isGeneratingAi ? '⚡ Generating...' : '⚡ Add AI Design to Canvas'}
-                    </Button>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Add Custom Text with Auto Contrast & Quick Swatches */}
-                <form onSubmit={handleAddText} className="tool-form-box">
-                  <span className="tool-sublabel">Add Custom Typography</span>
-                  <div className="text-input-row">
-                    <input
-                      type="text"
-                      placeholder="Enter custom slogan or text..."
-                      value={textInput}
-                      onChange={(e) => setTextInput(e.target.value)}
-                      className="tool-text-input"
-                    />
-                    <Button type="submit" variant="primary" size="sm">
-                      Add Text
-                    </Button>
-                  </div>
-
-                  {/* Quick High-Contrast Text Color Swatches */}
-                  <div className="quick-text-colors-row">
-                    <span className="quick-color-label">Text Color:</span>
-                    <div className="quick-color-pills">
-                      {QUICK_TEXT_COLORS.map((qc) => (
-                        <button
-                          key={qc.hex}
-                          type="button"
-                          title={qc.name}
-                          className={`quick-color-btn ${textColor.toLowerCase() === qc.hex.toLowerCase() ? 'is-active' : ''}`}
-                          style={{ backgroundColor: qc.hex }}
-                          onClick={() => setTextColor(qc.hex)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="text-options-row">
-                    <select
-                      value={fontFamily}
-                      onChange={(e) => setFontFamily(e.target.value)}
-                      className="font-select"
-                    >
-                      {FONTS.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="text-color-picker" title="Custom Text Color">
-                      <input
-                        type="color"
-                        value={textColor}
-                        onChange={(e) => setTextColor(e.target.value)}
-                        title="Text Color"
-                      />
-                    </div>
-
-                    <div className="font-size-slider">
-                      <span>{fontSize}px</span>
-                      <input
-                        type="range"
-                        min="16"
-                        max="72"
-                        value={fontSize}
-                        onChange={(e) => setFontSize(Number(e.target.value))}
-                      />
-                    </div>
-                  </div>
-                </form>
-
-                {/* Upload Image */}
-                <div className="tool-upload-box">
-                  <span className="tool-sublabel">Upload Logo or Artwork</span>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png, image/jpeg, image/svg+xml"
-                    style={{ display: 'none' }}
-                    onChange={handleImageUpload}
+                <div className="ai-prompt-input-row">
+                  <textarea
+                    rows={2}
+                    aria-label="Graphic text"
+                    className="ai-studio-prompt-input"
+                    placeholder="e.g. Glowing cybernetic tiger with graffiti neon splatter..."
+                    value={aiPrompt}
+                    onChange={(e) => setAiPrompt(e.target.value)}
                   />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="upload-trigger-btn"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    📁 Choose File (PNG / JPG / SVG)
-                  </Button>
                 </div>
 
-                {/* Stickers & Graphics */}
-                <div className="tool-stickers-box">
-                  <span className="tool-sublabel">Add Stickers & Badges</span>
-                  <div className="stickers-grid">
-                    {STICKERS.map((stk) => (
-                      <button
-                        key={stk.id}
-                        type="button"
-                        className="sticker-btn"
-                        title={stk.label}
-                        onClick={() => handleAddSticker(stk)}
-                      >
-                        {stk.text}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Object Actions (Delete / Clear) */}
-                <div className="canvas-management-row">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={selectedObjects.length === 0}
-                    onClick={handleDeleteSelected}
+                <div className="ai-prompt-footer">
+                  <button
+                    type="button"
+                    className="ai-randomize-btn"
+                    onClick={() => {
+                      const rnd = AI_QUICK_STYLES[Math.floor(Math.random() * AI_QUICK_STYLES.length)];
+                      setAiSelectedStyle(rnd.id);
+                      setAiPrompt(rnd.prompt);
+                    }}
                   >
-                    🗑️ Delete ({selectedObjects.length || 0})
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={handleClearCanvas}>
-                    🧹 Clear {placement.toUpperCase()}
+                    Random idea
+                  </button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={isGeneratingAi}
+                    onClick={handleGenerateAndAddAiDesign}
+                    className="ai-insert-canvas-btn"
+                  >
+                    {isGeneratingAi ? 'Creating…' : 'Add to canvas'}
                   </Button>
                 </div>
               </div>
             </div>
-        </div>
+          </div>
+        </aside>
       </div>
 
       {/* ================= BOTTOM BAR (FROM USER'S DRAWING) ================= */}
       <div className="studio-bottom-action-bar">
         <div className="bottom-product-summary">
-          <span className="bottom-tag">Product:</span>
-          <strong>{product.name}</strong> ({selectedType.name} &middot; {selectedFabric.name}) &middot;{' '}
-          <span className="bottom-price">{formatPrice(unitPrice)}</span>
-          <span className="bottom-units-text"> &times; {totalUnits} pcs = <strong>{formatPrice(totalPrice)}</strong></span>
+          <strong>{totalPrice == null ? 'Price at checkout' : `From ${formatPrice(totalPrice)}`}</strong>
+          <span>{totalUnits} {totalUnits === 1 ? 'item' : 'items'} · final price depends on the available variant</span>
         </div>
 
         <div className="bottom-buttons-group">
@@ -1136,7 +1267,7 @@ export function ManualStudioWorkspace({
             className="bottom-action-btn print-btn"
             onClick={handlePrint}
           >
-            🖨️ Print
+            Print
           </Button>
 
           {/* Save Button */}
@@ -1144,9 +1275,9 @@ export function ManualStudioWorkspace({
             variant="outline"
             className="bottom-action-btn save-btn"
             disabled={isSaving}
-            onClick={handleSave}
+            onClick={() => setShowSaveDialog(true)}
           >
-            {isSaving ? 'Saving...' : '💾 Save'}
+            {isSaving ? 'Saving…' : 'Save design'}
           </Button>
 
           {/* Design / Order Button */}
@@ -1155,12 +1286,34 @@ export function ManualStudioWorkspace({
             className="bottom-action-btn order-btn"
             onClick={handleOrder}
           >
-            🛒 Design / Order ({totalUnits})
+            Review order →
           </Button>
         </div>
       </div>
 
       {/* ================= PRINT MODAL ================= */}
+      {showSaveDialog && (
+        <Dialog title="Save your design" eyebrow="My Designs" onClose={() => setShowSaveDialog(false)}>
+          <label htmlFor="studio-save-name">Product design name</label>
+          <input
+            id="studio-save-name"
+            className="studio-design-name"
+            value={designName}
+            maxLength={255}
+            onChange={event => { setDesignName(event.target.value); setSaveNameError(''); }}
+            placeholder="Give your design a name"
+            autoFocus
+          />
+          {saveNameError && <p role="alert">{saveNameError}</p>}
+          <div className="order-modal-actions">
+            <Button variant="primary" onClick={handleSave} disabled={isSaving}>
+              {isSaving ? 'Saving…' : hasSavedDesign ? 'Update design' : 'Save design'}
+            </Button>
+            <Button variant="ghost" onClick={() => setShowSaveDialog(false)}>Cancel</Button>
+          </div>
+        </Dialog>
+      )}
+
       {showPrintModal && (
         <Dialog
           title="Print Specifications & HD Export"
@@ -1246,14 +1399,14 @@ export function ManualStudioWorkspace({
                 <strong>{totalUnits} pieces</strong>
               </div>
               <div className="total-right">
-                <span>Total Price:</span>
+                <span>Estimated from:</span>
                 <strong>{formatPrice(totalPrice)}</strong>
               </div>
             </div>
 
             <div className="order-modal-actions">
               <Button variant="primary" size="lg" onClick={handleConfirmOrder}>
-                Confirm & Add to Cart ({formatPrice(totalPrice)})
+                Confirm & Add to Cart
               </Button>
               <Button variant="ghost" onClick={() => setShowOrderModal(false)}>
                 Back to Editing

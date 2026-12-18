@@ -2,6 +2,7 @@ package com.productverse.backend.order.service;
 
 import com.productverse.backend.cart.entity.Cart;
 import com.productverse.backend.cart.entity.CartItem;
+import com.productverse.backend.design.service.DesignProductMatch;
 import com.productverse.backend.cart.repository.CartRepository;
 import com.productverse.backend.cart.service.CartService;
 import com.productverse.backend.common.exception.BusinessException;
@@ -81,6 +82,11 @@ public class OrderService {
         List<String> unavailable = new ArrayList<>();
 
         for (CartItem cartItem : cart.getItems()) {
+            if (!DesignProductMatch.matches(cartItem.getDesign(), cartItem.getProduct())) {
+                unavailable.add("Design '" + cartItem.getDesign().getName()
+                        + "' does not match " + cartItem.getProduct().getName());
+                continue;
+            }
             ProductVariant variant = variantRepository
                     .findById(cartItem.getVariant().getId())
                     .orElse(null);

@@ -1,4 +1,5 @@
 import api from './api';
+import { resolvePreviewUrl } from '../utils/previewUrl';
 
 function unwrap(response) {
   return response.data?.data ?? response.data;
@@ -22,9 +23,9 @@ export function mapFeedItem(item) {
     username: item.ownerDisplayName,
     productId: item.productId,
     productName: item.productName,
-    thumbnailUrl: item.frontPreviewUrl ?? item.backPreviewUrl ?? null,
-    frontPreviewUrl: item.frontPreviewUrl ?? null,
-    backPreviewUrl: item.backPreviewUrl ?? null,
+    thumbnailUrl: resolvePreviewUrl(item.frontPreviewUrl ?? item.backPreviewUrl),
+    frontPreviewUrl: resolvePreviewUrl(item.frontPreviewUrl),
+    backPreviewUrl: resolvePreviewUrl(item.backPreviewUrl),
     likeCount: item.likeCount,
     commentCount: item.commentCount,
     remixCount: item.remixCount,
@@ -105,7 +106,9 @@ export async function remixDesign(designId, name) {
   const design = unwrap({ data });
   return {
     ...design,
-    thumbnailUrl: design.frontPreviewUrl ?? design.backPreviewUrl ?? null,
+    frontPreviewUrl: resolvePreviewUrl(design.frontPreviewUrl),
+    backPreviewUrl: resolvePreviewUrl(design.backPreviewUrl),
+    thumbnailUrl: resolvePreviewUrl(design.frontPreviewUrl ?? design.backPreviewUrl),
     visibility: design.status === 'PUBLISHED' ? 'COMMUNITY' : 'PRIVATE',
     designData: design.editorStateJson,
   };

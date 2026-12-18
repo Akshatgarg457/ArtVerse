@@ -24,6 +24,6 @@ public record CreateDesignRequest(
         String backArtworkJson,
         String editorStateJson,
 
-        @Size(max = 500) String frontPreviewUrl,
-        @Size(max = 500) String backPreviewUrl
+        String frontPreviewUrl,
+        String backPreviewUrl
 ) {}

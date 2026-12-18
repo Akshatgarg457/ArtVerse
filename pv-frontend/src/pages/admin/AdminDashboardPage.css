@@ -1299,10 +1299,10 @@
 .cm-admin-community-detail__preview {
   width: 100%;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
   border-radius: var(--cm-radius-sm, 10px);
   border: 1px solid var(--cm-line);
   background: var(--cm-surface-alt);
+  overflow: hidden;
 }
 
 .cm-admin-community-detail__name {

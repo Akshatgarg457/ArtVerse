@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../components/common/Button';
 import ProductImage from '../../components/marketplace/ProductImage';
+import { ProductSilhouette } from '../../components/design/ProductSilhouettes';
+import { studioCategoryForDesign, studioTypeForDesign, productMatchesStudioType } from '../../utils/studioProductMatch';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { clearCart, fetchCart, removeCartItem, updateCartItem } from '../../services/cart';
@@ -63,6 +65,13 @@ function CartState({ tone = 'default', title, message, children }) {
 }
 
 function CartItemRow({ item, imageUrl, imagesReady, locked, pending, onQuantityChange, onRemove }) {
+  const category = studioCategoryForDesign({ selectedSleeveType: item.designStyle, productName: item.productName });
+  const savedType = studioTypeForDesign({ selectedSleeveType: item.designStyle, productName: item.productName });
+  const type = category?.types.find(option => item.designProductId &&
+    productMatchesStudioType({ name: item.productName }, option.id)) || savedType;
+  const wrongProduct = Boolean(item.designId && (item.designProductId != null
+    ? String(item.designProductId) !== String(item.productId)
+    : savedType && !productMatchesStudioType({ name: item.productName }, savedType.id)));
   const [draft, setDraft] = useState(String(item.quantity));
   const [error, setError] = useState('');
   const syncedQuantity = useRef(item.quantity);
@@ -126,7 +135,13 @@ function CartItemRow({ item, imageUrl, imagesReady, locked, pending, onQuantityC
   return (
     <li className={`cm-cart__row ${pending ? 'is-pending' : ''}`.trim()}>
       <div className="cm-cart__row-media">
-        {imagesReady ? (
+        {item.designId && category && type ? (
+          <div className="cm-cart__design-mockup" role="img" aria-label={`${item.designName} on ${type.name}`}>
+            <ProductSilhouette categoryId={category.id} typeId={type.silhouette || type.id}
+              color={item.designColor || '#ffffff'} placement={item.designPreviewSide || 'front'} />
+            {item.designPreviewUrl && <img src={item.designPreviewUrl} alt="" />}
+          </div>
+        ) : imagesReady ? (
           <ProductImage src={imageUrl} alt={item.productName || 'Product'} />
         ) : (
           <span className="cm-skeleton cm-cart__row-media-skeleton" aria-hidden="true" />
@@ -138,7 +153,9 @@ function CartItemRow({ item, imageUrl, imagesReady, locked, pending, onQuantityC
           {item.productName || 'Product'}
         </Link>
         <span className="cm-cart__row-unit">{formatPrice(item.price)} each</span>
-        {item.designId != null && <span className="cm-cart__row-design">Custom design attached</span>}
+        {item.variantLabel && <span className="cm-cart__row-unit">{item.variantLabel}</span>}
+        {item.designId != null && <span className="cm-cart__row-design">Design: {item.designName || 'Custom design'}</span>}
+        {wrongProduct && <span className="cm-cart__row-error">This saved {type.name} is linked to a different product. Remove it and choose a matching style before checkout.</span>}
       </div>
 
       <div className="cm-cart__row-qty">
@@ -227,6 +244,12 @@ function CartPage() {
     [state.cart],
   );
   const locked = pendingItemId !== null;
+  const hasMismatchedDesign = items.some(item => {
+    if (!item.designId) return false;
+    if (item.designProductId != null) return String(item.designProductId) !== String(item.productId);
+    const type = studioTypeForDesign({ selectedSleeveType: item.designStyle, productName: item.productName });
+    return type && !productMatchesStudioType({ name: item.productName }, type.id);
+  });
   const productIds = useMemo(
     () => [
       ...new Set(
@@ -422,6 +445,10 @@ function CartPage() {
           </p>
         )}
 
+        {hasMismatchedDesign && <p className="cm-cart__notice is-error" role="alert">
+          A saved design is attached to a different product style. Remove that item before checkout.
+        </p>}
+
         {isLoading ? (
           <CartSkeleton />
         ) : state.error ? (
@@ -470,7 +497,7 @@ function CartPage() {
                 </span>
                 <strong>{formatPrice(state.cart?.totalPrice)}</strong>
               </div>
-              {!(locked || clearing) && (
+              {!(locked || clearing || hasMismatchedDesign) && (
                 <div className="cm-cart__summary-actions">
                   <Button to="/checkout">Proceed to checkout</Button>
                 </div>

@@ -149,13 +149,13 @@ function Navbar() {
                   strokeLinejoin="round"
                 />
               </svg>
-              {itemCount > 0 && (
-                <span className="cm-navbar__cart-badge" aria-hidden="true">
-                  {formatCount(itemCount)}
-                </span>
-              )}
             </span>
             <span>Cart</span>
+            {itemCount > 0 && (
+              <span className="cm-navbar__cart-badge" aria-hidden="true">
+                {formatCount(itemCount)}
+              </span>
+            )}
           </NavLink>
 
           {isInitializing ? (

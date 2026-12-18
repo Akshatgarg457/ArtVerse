@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -17,8 +18,19 @@ function isStandaloneDashboard(pathname) {
 }
 
 function MainLayout({ children }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { role } = useAuth();
+
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
+
+  // Keep in-page filters and anchors independent of page navigation.
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, hash]);
 
   const roleHome = ROLE_HOME[role];
   const inOwnArea = Boolean(roleHome) && (pathname === roleHome || pathname.startsWith(`${roleHome}/`));

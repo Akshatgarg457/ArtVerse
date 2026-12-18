@@ -5,6 +5,8 @@ import ProductCard from '../../components/marketplace/ProductCard';
 import SectionHeading from '../../components/common/SectionHeading';
 import { fetchActiveCategories, fetchMarketplaceProducts } from '../../services/catalog';
 import { fetchPublicDesigns } from '../../services/community';
+import { ProductSilhouette } from '../../components/design/ProductSilhouettes';
+import DesignProductMockup from '../../components/design/DesignProductMockup';
 import './Home.css';
 
 const CATEGORIES = [
@@ -33,7 +35,26 @@ const CATEGORIES = [
       </svg>
     ),
   },
+  {
+    accent: 'cm-home__category-icon--teal',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <path d="M7 8V6a5 5 0 0 1 10 0v2M5 8h14v12H5V8Zm3 4h8M9 8v3m6-3v3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
+
+function categoryArtwork(name = '') {
+  const label = name.toLowerCase();
+  if (label.includes('hoodie')) return { categoryId: 'hoodie', typeId: 'pullover', color: '#d7c4a1' };
+  if (label.includes('watch')) return { categoryId: 'watch', typeId: 'classic', color: '#a995da' };
+  if (label.includes('bag')) return { categoryId: 'bag', typeId: 'school-bag', color: '#7ccac2' };
+  if (label.includes('shirt') || label.includes('tee')) {
+    return { categoryId: 't-shirt', typeId: 'oversized', color: '#b2ded9' };
+  }
+  return null;
+}
 
 const STEPS = [
   {
@@ -167,14 +188,21 @@ function HomePage() {
               <Link
                 key={category.id}
                 to={`/marketplace?categoryId=${encodeURIComponent(category.id)}`}
-                className="cm-home__category"
+                className={`cm-home__category cm-home__category--${categoryArtwork(category.name)?.categoryId || 'other'}`}
               >
-                <span className={`cm-home__category-icon ${CATEGORIES[index % CATEGORIES.length].accent}`}>
-                  {CATEGORIES[index % CATEGORIES.length].icon}
+                <span className="cm-home__category-copy">
+                  <span className={`cm-home__category-icon ${CATEGORIES[index % CATEGORIES.length].accent}`}>
+                    {CATEGORIES[index % CATEGORIES.length].icon}
+                  </span>
+                  <h3>{category.name}</h3>
+                  <p>{category.description || 'Explore products in this category.'}</p>
+                  <span className="cm-home__category-cta">Explore category <span aria-hidden="true">↗</span></span>
                 </span>
-                <h3>{category.name}</h3>
-                <p>{category.description || 'Explore products in this category.'}</p>
-                <span className="cm-home__category-cta">Browse products &rarr;</span>
+                {categoryArtwork(category.name) && (
+                  <span className="cm-home__category-art" aria-hidden="true">
+                    <ProductSilhouette {...categoryArtwork(category.name)} />
+                  </span>
+                )}
               </Link>
             ))}
           </div>
@@ -241,14 +269,7 @@ function HomePage() {
               {homeData.designs.map((design) => (
                 <article key={design.id} className="cm-home__design">
                   <div className="cm-home__design-thumb">
-                    {design.thumbnailUrl && (
-                      <img
-                        className="cm-home__design-image"
-                        src={design.thumbnailUrl}
-                        alt={`Preview of ${design.name}`}
-                        loading="lazy"
-                      />
-                    )}
+                    <DesignProductMockup design={design} loadMissingArtwork preferSavedPreview />
                   </div>
                   <div className="cm-home__design-meta">
                     <div>

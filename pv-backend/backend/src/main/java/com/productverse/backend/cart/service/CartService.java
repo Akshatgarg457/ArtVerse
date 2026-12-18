@@ -8,6 +8,7 @@ import com.productverse.backend.cart.repository.CartRepository;
 import com.productverse.backend.common.exception.BusinessException;
 import com.productverse.backend.common.exception.ResourceNotFoundException;
 import com.productverse.backend.design.entity.Design;
+import com.productverse.backend.design.service.DesignProductMatch;
 import com.productverse.backend.design.enums.DesignStatus;
 import com.productverse.backend.design.repository.DesignRepository;
 import com.productverse.backend.product.entity.Product;
@@ -47,6 +48,7 @@ public class CartService {
         this.userService = userService;
     }
 
+    @Transactional
     public CartDto getCart(String userEmail) {
         User user = userService.findByEmailOrThrow(userEmail);
         Cart cart = cartRepository.findByUserIdWithItems(user.getId())
@@ -81,6 +83,11 @@ public class CartService {
             boolean isPublished = design.getStatus() == DesignStatus.PUBLISHED;
             if (!isOwner && !isPublished) {
                 throw new BusinessException("Cannot attach a private design you do not own");
+            }
+            // The persisted product link is authoritative for older designs whose
+            // style label may differ from the marketplace product name.
+            if (!DesignProductMatch.matches(design, product)) {
+                throw new BusinessException("This saved design is for a different product style");
             }
         }
 
@@ -191,12 +198,15 @@ public class CartService {
             ProductVariant v = item.getVariant();
             Product p = item.getProduct();
 
-            boolean available = v.isAvailable()
+            boolean styleMatches = DesignProductMatch.matches(item.getDesign(), p);
+            boolean available = styleMatches && v.isAvailable()
                     && v.getStockQuantity() > 0
                     && p.getStatus() == ProductStatus.PUBLISHED;
 
             if (!available) {
-                warnings.add("Item '" + p.getName() + "' (" + v.getSku() + ") is no longer available");
+                warnings.add(styleMatches
+                        ? "Item '" + p.getName() + "' (" + v.getSku() + ") is no longer available"
+                        : "Design '" + item.getDesign().getName() + "' does not match " + p.getName());
             }
 
             // Recalculate server-side price (in case catalog price changed)
@@ -215,7 +225,14 @@ public class CartService {
                     p.getId(), p.getName(), p.getThumbnailUrl(),
                     v.getId(), v.getSku(), v.getSize(), v.getColor(), v.getFit(),
                     item.getDesign() != null ? item.getDesign().getId() : null,
+                    item.getDesign() != null && item.getDesign().getProduct() != null
+                            ? item.getDesign().getProduct().getId() : null,
                     item.getDesign() != null ? item.getDesign().getName() : null,
+                    item.getDesign() != null ? item.getDesign().getSelectedSleeveType() : null,
+                    item.getDesign() != null ? item.getDesign().getSelectedColor() : null,
+                    item.getDesign() != null ? (item.getDesign().getFrontPreviewUrl() != null
+                            ? item.getDesign().getFrontPreviewUrl() : item.getDesign().getBackPreviewUrl()) : null,
+                    item.getDesign() != null && item.getDesign().getFrontPreviewUrl() == null ? "back" : "front",
                     item.getQuantity(),
                     currentPrice,
                     lineTotal,

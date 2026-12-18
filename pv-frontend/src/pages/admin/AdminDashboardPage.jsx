@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Button from '../../components/common/Button';
 import Dialog from '../../components/common/Dialog';
+import DesignProductMockup from '../../components/design/DesignProductMockup';
 import {
   fetchDashboardMetrics,
   fetchPlatformAnalytics,
@@ -2195,13 +2196,9 @@ function CommunityDetailDialog({ designId, onClose, onRemoved }) {
           <ErrorBlock message={state.error} />
         ) : (
           <div className="cm-admin-community-detail">
-            {detail.design.thumbnailUrl ? (
-              <img
-                className="cm-admin-community-detail__preview"
-                src={detail.design.thumbnailUrl}
-                alt={`Preview of ${detail.design.name}`}
-              />
-            ) : null}
+            <div className="cm-admin-community-detail__preview">
+              <DesignProductMockup design={detail.design} loadMissingArtwork preferSavedPreview />
+            </div>
             <h3 className="cm-admin-community-detail__name">{detail.design.name}</h3>
             {detail.design.description && (
               <p className="cm-admin-community-detail__desc">{detail.design.description}</p>

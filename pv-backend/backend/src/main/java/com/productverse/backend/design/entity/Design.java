@@ -57,10 +57,10 @@ public class Design {
     private String selectedSleeveType;
 
     // Artwork metadata stored as JSON text
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String frontArtworkJson;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String backArtworkJson;
 
     // Canvas/editor full state JSON (position, scale, rotation, layers)

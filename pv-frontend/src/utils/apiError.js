@@ -7,6 +7,12 @@ export function getApiErrorMessage(error) {
   }
 
   const data = error.response.data;
+  if (data?.errors && typeof data.errors === 'object') {
+    const details = Object.entries(data.errors)
+      .map(([field, message]) => `${field}: ${message}`)
+      .join(' · ');
+    if (details) return details;
+  }
   if (data && typeof data === 'object' && typeof data.message === 'string' && data.message.trim()) {
     return data.message;
   }
@@ -16,13 +22,14 @@ export function getApiErrorMessage(error) {
 
 export function getApiFieldErrors(error, fields) {
   const data = error?.response?.data;
-  if (!data || typeof data !== 'object' || typeof data.message === 'string') {
+  const fieldData = data?.errors ?? data;
+  if (!fieldData || typeof fieldData !== 'object') {
     return {};
   }
 
   return fields.reduce((errors, field) => {
-    if (typeof data[field] === 'string' && data[field].trim()) {
-      errors[field] = data[field];
+    if (typeof fieldData[field] === 'string' && fieldData[field].trim()) {
+      errors[field] = fieldData[field];
     }
     return errors;
   }, {});

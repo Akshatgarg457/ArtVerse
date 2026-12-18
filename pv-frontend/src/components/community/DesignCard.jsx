@@ -1,5 +1,5 @@
 import Button from '../common/Button';
-import ProductImage from '../marketplace/ProductImage';
+import DesignProductMockup from '../design/DesignProductMockup';
 import DesignLikeControl from './DesignLikeControl';
 import { formatDesignDate } from '../../utils/designData';
 import './DesignCard.css';
@@ -29,7 +29,7 @@ function DesignCard({
   return (
     <article className="cm-community-card">
       <div className="cm-community-card__media">
-        <ProductImage src={design.thumbnailUrl} alt={`Design preview for ${design.name}`} />
+        <DesignProductMockup design={design} loadMissingArtwork preferSavedPreview />
         <span className="cm-community-card__badge">Community</span>
       </div>
 

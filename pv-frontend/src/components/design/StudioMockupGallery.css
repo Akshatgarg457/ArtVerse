@@ -1,0 +1,20 @@
+.studio-mockup-gallery { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; margin-bottom: 1rem; }
+.studio-mockup-large, .studio-mockup-settings { min-width: 0; border: 1px solid var(--cm-line); border-radius: 16px; overflow: hidden; background: var(--cm-surface-elevated); }
+.studio-mockup-large { height: 560px; background: #eef1f0; }
+.studio-mockup-settings { padding: 1rem; }
+.studio-mockup-settings h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+.studio-mockup-figure { width: 100%; height: 100%; overflow: hidden; display: grid; place-items: center; }
+.studio-mockup-product { position: relative; aspect-ratio: 500 / 560; height: 94%; max-width: 100%; }
+.studio-mockup-product > img { position: absolute; left: 50%; top: 30%; width: 38%; height: 42%; object-fit: contain; transform-origin: center; pointer-events: none; }
+.is-collar .studio-mockup-product { transform: scale(2.6); transform-origin: 50% 12%; }
+.is-detail .studio-mockup-product { transform: scale(1.8); transform-origin: 50% 48%; }
+.studio-mockup-thumbnails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.studio-mockup-thumbnails button { min-width: 0; padding: .3rem; border: 1px solid var(--cm-line-strong); border-radius: 9px; background: var(--cm-surface); color: var(--cm-ink); text-align: start; cursor: pointer; }
+.studio-mockup-thumbnails button[aria-pressed='true'] { border-color: var(--cm-primary); box-shadow: 0 0 0 1px var(--cm-primary); }
+.studio-mockup-thumbnails .studio-mockup-figure { height: 90px; background: #eef1f0; border-radius: 5px; }
+.studio-mockup-thumbnails span { display: block; padding: .35rem .2rem; font-size: .8rem; }
+.studio-mockup-link { display: block; margin-top: .85rem; padding: .5rem; border: 1px solid var(--cm-line); border-radius: 7px; background: var(--cm-primary-soft); color: var(--cm-ink); cursor: pointer; }
+.studio-mockup-size, .studio-mockup-scale { display: grid; gap: .5rem; margin-top: 1rem; color: var(--cm-ink-soft); font-size: .85rem; }
+.studio-mockup-size select { padding: .5rem; border-radius: 6px; background: var(--cm-surface); color: var(--cm-ink); border: 1px solid var(--cm-line); }
+.studio-mockup-scale input { width: 100%; accent-color: var(--cm-primary); }
+@media (max-width: 760px) { .studio-mockup-gallery { grid-template-columns: minmax(0, 1fr); } .studio-mockup-large { height: 420px; } }

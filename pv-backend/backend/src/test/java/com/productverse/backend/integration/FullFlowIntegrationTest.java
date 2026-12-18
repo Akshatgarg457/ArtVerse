@@ -291,6 +291,10 @@ class FullFlowIntegrationTest extends BaseIntegrationTest {
         designId = data.path("id").asLong();
         assertThat(designId).isPositive();
         assertThat(data.path("status").asText()).isEqualTo("DRAFT");
+
+        ResponseEntity<String> privateResponse = restTemplate.getForEntity(
+                "/api/v1/designs/" + designId, String.class);
+        assertThat(privateResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -303,6 +307,12 @@ class FullFlowIntegrationTest extends BaseIntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode data = objectMapper.readTree(response.getBody()).path("data");
         assertThat(data.path("status").asText()).isEqualTo("PUBLISHED");
+
+        ResponseEntity<String> publicResponse = restTemplate.getForEntity(
+                "/api/v1/designs/" + designId, String.class);
+        assertThat(publicResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(objectMapper.readTree(publicResponse.getBody()).path("data")
+                .path("frontArtworkJson").asText()).contains("layers");
     }
 
     // ── 6. Community — likes and comments ─────────────────────────────────────

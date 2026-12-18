@@ -2,13 +2,16 @@ package com.productverse.backend.design.service;
 
 import com.productverse.backend.common.exception.AccessDeniedException;
 import com.productverse.backend.common.exception.BusinessException;
+import com.productverse.backend.common.exception.ConflictException;
 import com.productverse.backend.common.exception.ResourceNotFoundException;
 import com.productverse.backend.common.response.PageResponse;
 import com.productverse.backend.design.dto.CreateDesignRequest;
 import com.productverse.backend.design.dto.DesignDto;
 import com.productverse.backend.design.entity.Design;
+import com.productverse.backend.design.entity.DesignPreviewImage;
 import com.productverse.backend.design.enums.DesignStatus;
 import com.productverse.backend.design.repository.DesignRepository;
+import com.productverse.backend.design.repository.DesignPreviewImageRepository;
 import com.productverse.backend.product.entity.Product;
 import com.productverse.backend.product.entity.ProductVariant;
 import com.productverse.backend.product.repository.ProductRepository;
@@ -20,24 +23,30 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Base64;
+import java.util.UUID;
 
 @Service
 public class DesignService {
 
-    private static final int MAX_ARTWORK_JSON_BYTES = 200_000; // 200KB limit
+    private static final int MAX_ARTWORK_JSON_BYTES = 5_000_000;
+    private static final int MAX_PREVIEW_BYTES = 2_000_000;
 
     private final DesignRepository designRepository;
+    private final DesignPreviewImageRepository previewRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
     private final UserService userService;
 
     public DesignService(
             DesignRepository designRepository,
+            DesignPreviewImageRepository previewRepository,
             ProductRepository productRepository,
             ProductVariantRepository variantRepository,
             UserService userService
     ) {
         this.designRepository = designRepository;
+        this.previewRepository = previewRepository;
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.userService = userService;
@@ -46,6 +55,7 @@ public class DesignService {
     @Transactional
     public DesignDto createDesign(String ownerEmail, CreateDesignRequest req) {
         User owner = userService.findByEmailOrThrow(ownerEmail);
+        assertNameAvailable(owner.getId(), req.name(), null);
         validateArtworkSize(req.frontArtworkJson());
         validateArtworkSize(req.backArtworkJson());
 
@@ -56,9 +66,12 @@ public class DesignService {
         design.setStatus(DesignStatus.DRAFT);
         applyRequestFields(design, req);
 
+        designRepository.save(design);
+        storePreviews(design, req);
         return toDto(designRepository.save(design));
     }
 
+    @Transactional(readOnly = true)
     public PageResponse<DesignDto> getMyDesigns(String ownerEmail, Pageable pageable) {
         User owner = userService.findByEmailOrThrow(ownerEmail);
         Page<DesignDto> page = designRepository
@@ -67,6 +80,7 @@ public class DesignService {
         return PageResponse.of(page);
     }
 
+    @Transactional(readOnly = true)
     public DesignDto getDesignById(String requestorEmail, Long id) {
         Design design = findOrThrow(id);
         User requestor = userService.findByEmailOrThrow(requestorEmail);
@@ -77,6 +91,7 @@ public class DesignService {
         return toDto(design);
     }
 
+    @Transactional(readOnly = true)
     public DesignDto getPublicDesign(Long id) {
         Design design = findOrThrow(id);
         if (design.getStatus() != DesignStatus.PUBLISHED) {
@@ -90,6 +105,9 @@ public class DesignService {
         User owner = userService.findByEmailOrThrow(ownerEmail);
         Design design = findOrThrow(id);
         assertOwnerOrAdmin(owner, design);
+        if (req.name() != null && !req.name().trim().equalsIgnoreCase(design.getName())) {
+            assertNameAvailable(owner.getId(), req.name(), id);
+        }
 
         if (design.getStatus() == DesignStatus.ARCHIVED) {
             throw new BusinessException("Cannot edit an archived design");
@@ -101,6 +119,7 @@ public class DesignService {
         if (req.description() != null) design.setDescription(req.description());
         applyRequestFields(design, req);
 
+        storePreviews(design, req);
         return toDto(designRepository.save(design));
     }
 
@@ -231,14 +250,70 @@ public class DesignService {
         if (req.frontArtworkJson() != null) design.setFrontArtworkJson(req.frontArtworkJson());
         if (req.backArtworkJson() != null) design.setBackArtworkJson(req.backArtworkJson());
         if (req.editorStateJson() != null) design.setEditorStateJson(req.editorStateJson());
-        if (req.frontPreviewUrl() != null) design.setFrontPreviewUrl(req.frontPreviewUrl());
-        if (req.backPreviewUrl() != null) design.setBackPreviewUrl(req.backPreviewUrl());
+        if (req.frontPreviewUrl() != null && !req.frontPreviewUrl().startsWith("data:"))
+            design.setFrontPreviewUrl(validPreviewUrl(req.frontPreviewUrl()));
+        if (req.backPreviewUrl() != null && !req.backPreviewUrl().startsWith("data:"))
+            design.setBackPreviewUrl(validPreviewUrl(req.backPreviewUrl()));
+    }
+
+    private String validPreviewUrl(String value) {
+        if (value.length() > 500) throw new BusinessException("Preview URL is too long");
+        return value;
+    }
+
+    private void storePreviews(Design design, CreateDesignRequest req) {
+        storePreview(design, "front", req.frontPreviewUrl());
+        storePreview(design, "back", req.backPreviewUrl());
+    }
+
+    private void storePreview(Design design, String side, String input) {
+        if (input == null || !input.startsWith("data:")) return;
+        int separator = input.indexOf(";base64,");
+        if (separator < 0) throw new BusinessException("Invalid preview image");
+        String contentType = input.substring(5, separator);
+        if (!contentType.equals("image/png") && !contentType.equals("image/jpeg") && !contentType.equals("image/webp"))
+            throw new BusinessException("Unsupported preview image format");
+        String encoded = input.substring(separator + 8);
+        if (encoded.length() > (MAX_PREVIEW_BYTES * 4 / 3 + 8))
+            throw new BusinessException("Preview image exceeds 2 MB");
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(encoded);
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("Invalid preview image");
+        }
+        if (bytes.length > MAX_PREVIEW_BYTES || bytes.length < 12 || !validImageSignature(contentType, bytes))
+            throw new BusinessException("Invalid or oversized preview image");
+        DesignPreviewImage preview = previewRepository.findByDesignIdAndSide(design.getId(), side)
+                .orElseGet(DesignPreviewImage::new);
+        preview.setDesign(design);
+        preview.setSide(side);
+        preview.setToken(UUID.randomUUID().toString());
+        preview.setContentType(contentType);
+        preview.setImageData(bytes);
+        previewRepository.save(preview);
+        String path = "/api/v1/designs/images/" + preview.getToken();
+        if (side.equals("front")) design.setFrontPreviewUrl(path);
+        else design.setBackPreviewUrl(path);
+    }
+
+    private boolean validImageSignature(String type, byte[] bytes) {
+        if (type.equals("image/png")) return bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G';
+        if (type.equals("image/jpeg")) return bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8;
+        return bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+    }
+
+    @Transactional(readOnly = true)
+    public DesignPreviewImage getPreview(String token) {
+        return previewRepository.findByToken(token)
+                .orElseThrow(() -> new ResourceNotFoundException("Design preview", token));
     }
 
     private void validateArtworkSize(String json) {
         if (json != null && json.getBytes().length > MAX_ARTWORK_JSON_BYTES) {
             throw new BusinessException("PAYLOAD_TOO_LARGE",
-                    "Artwork JSON exceeds maximum allowed size of 200KB");
+                    "Artwork JSON exceeds maximum allowed size of 5 MB");
         }
     }
 
@@ -248,6 +323,17 @@ public class DesignService {
         if (!isAdmin && !isOwner) {
             throw new AccessDeniedException("You do not have access to this design");
         }
+    }
+
+    private void assertNameAvailable(Long ownerId, String name, Long currentId) {
+        if (name == null || name.isBlank()) return;
+        designRepository.findFirstByOwnerIdAndNameIgnoreCaseAndStatusNotOrderByUpdatedAtDesc(
+                        ownerId, name.trim(), DesignStatus.ARCHIVED)
+                .ifPresent(existing -> {
+                    if (!existing.getId().equals(currentId)) {
+                        throw new ConflictException("A design with this name already exists. Open it to make changes.");
+                    }
+                });
     }
 
     private Design findOrThrow(Long id) {
