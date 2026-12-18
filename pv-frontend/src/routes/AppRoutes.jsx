@@ -1,27 +1,24 @@
-import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import HomePage from '../pages/Home/HomePage';
 import AuthPage from '../pages/auth/AuthPage';
-import SessionLoading from '../components/auth/SessionLoading';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import MarketplacePage from '../pages/marketplace/MarketplacePage';
+import ProductDetailsPage from '../pages/product/ProductDetailsPage';
+import CommunityPage from '../pages/community/CommunityPage';
+import ProductSelectionPage from '../pages/design/ProductSelectionPage';
+import MyDesignsPage from '../pages/design/MyDesignsPage';
+import CartPage from '../pages/cart/CartPage';
+import CheckoutPage from '../pages/checkout/CheckoutPage';
+import OrdersPage from '../pages/orders/OrdersPage';
+import OrderDetailsPage from '../pages/orders/OrderDetailsPage';
+import ProfilePage from '../pages/profile/ProfilePage';
+import NotFoundPage from '../pages/NotFoundPage';
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import AdminRoute from '../components/auth/AdminRoute';
 import BrandRoute from '../components/auth/BrandRoute';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
-
-const HomePage = lazy(() => import('../pages/Home/HomePage'));
-const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
-const MarketplacePage = lazy(() => import('../pages/marketplace/MarketplacePage'));
-const ProductDetailsPage = lazy(() => import('../pages/product/ProductDetailsPage'));
-const CommunityPage = lazy(() => import('../pages/community/CommunityPage'));
-const ProductSelectionPage = lazy(() => import('../pages/design/ProductSelectionPage'));
-const MyDesignsPage = lazy(() => import('../pages/design/MyDesignsPage'));
-const CartPage = lazy(() => import('../pages/cart/CartPage'));
-const CheckoutPage = lazy(() => import('../pages/checkout/CheckoutPage'));
-const OrdersPage = lazy(() => import('../pages/orders/OrdersPage'));
-const OrderDetailsPage = lazy(() => import('../pages/orders/OrderDetailsPage'));
-const ProfilePage = lazy(() => import('../pages/profile/ProfilePage'));
-const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
-const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage'));
-const BrandRegisterPage = lazy(() => import('../pages/brand/BrandRegisterPage'));
-const BrandDashboardPage = lazy(() => import('../pages/brand/BrandDashboardPage'));
+import BrandRegisterPage from '../pages/brand/BrandRegisterPage';
+import BrandDashboardPage from '../pages/brand/BrandDashboardPage';
 
 function StudioEditRedirect() {
   const { designId } = useParams();
@@ -30,7 +27,6 @@ function StudioEditRedirect() {
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<SessionLoading label="Opening page…" />}>
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<AuthPage />} />
@@ -158,7 +154,6 @@ function AppRoutes() {
       />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
-    </Suspense>
   );
 }
 

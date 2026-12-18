@@ -24,9 +24,6 @@ export function AIStudioWizard({
   const [productColor, setProductColor] = useState(selectedType?.defaultColor || '#111827');
   const [productSize, setProductSize] = useState('L');
   const [previewMode, setPreviewMode] = useState('2d'); // '2d' or '3d'
-  const [saveName, setSaveName] = useState('');
-  const [saveError, setSaveError] = useState('');
-  const [previewSide, setPreviewSide] = useState('front');
   
   // Generation state
   const [isGenerating, setIsGenerating] = useState(false);
@@ -99,7 +96,6 @@ export function AIStudioWizard({
     });
 
     setIsGenerating(false);
-    setPreviewSide(selectedPlacement === 'back-graphic' ? 'back' : 'front');
     setGenerationStep(2);
   };
 
@@ -109,11 +105,13 @@ export function AIStudioWizard({
       <div className="ai-wizard-header">
         <div className="ai-wizard-title-group">
           <Button variant="ghost" size="sm" onClick={onBackToSelection}>
-            ← Setup
+            ← Change Product or Mode
           </Button>
-          <h1>Guided artwork</h1>
+          <h2>
+            ✨ AI Design Studio &middot; <span>{product.name} ({selectedType.name})</span>
+          </h2>
           <p className="ai-wizard-subtitle">
-            Build a starter graphic for your {selectedType.name.toLowerCase()} using presets.
+            Answer a few quick questions and let our AI engine create custom artwork tailored to your style.
           </p>
         </div>
 
@@ -124,7 +122,7 @@ export function AIStudioWizard({
               size="sm"
               onClick={() => setGenerationStep(1)}
             >
-              Edit options
+              🔄 Tweak Questions
             </Button>
           </div>
         )}
@@ -134,19 +132,18 @@ export function AIStudioWizard({
         /* ================= STEP 1: BUNCH OF QUESTIONS ================= */
         <div className="ai-questions-container">
           {/* Question 1: Style / Vibe */}
-          <section className="ai-question-card ai-style-question">
+          <section className="ai-question-card">
             <div className="ai-question-title">
               <span className="step-badge">1</span>
               <div>
-                <h2>Style</h2>
+                <h3>What design style or aesthetic do you want?</h3>
+                <p>Choose the artistic genre and visual treatment.</p>
               </div>
             </div>
             <div className="ai-style-grid">
               {AI_QUESTIONNAIRE.styles.map((style) => (
-                <button
+                <div
                   key={style.id}
-                  type="button"
-                  aria-pressed={selectedStyle === style.id}
                   className={`ai-style-pill ${selectedStyle === style.id ? 'is-selected' : ''}`}
                   onClick={() => {
                     setSelectedStyle(style.id);
@@ -154,11 +151,11 @@ export function AIStudioWizard({
                   }}
                 >
                   <span className="style-icon">{style.icon}</span>
-                  <span className="style-info">
+                  <div className="style-info">
                     <span className="style-name">{style.name}</span>
                     <span className="style-desc">{style.description}</span>
-                  </span>
-                </button>
+                  </div>
+                </div>
               ))}
             </div>
           </section>
@@ -168,7 +165,8 @@ export function AIStudioWizard({
             <div className="ai-question-title">
               <span className="step-badge">2</span>
               <div>
-                <h2>Theme</h2>
+                <h3>What theme or vibe is this creation for?</h3>
+                <p>Helps the AI adapt the energy, symbolism, and context.</p>
               </div>
             </div>
             <div className="ai-chips-row">
@@ -176,7 +174,6 @@ export function AIStudioWizard({
                 <button
                   key={theme.id}
                   type="button"
-                  aria-pressed={selectedTheme === theme.id}
                   className={`ai-chip ${selectedTheme === theme.id ? 'is-active' : ''}`}
                   onClick={() => setSelectedTheme(theme.id)}
                 >
@@ -192,25 +189,24 @@ export function AIStudioWizard({
             <div className="ai-question-title">
               <span className="step-badge">3</span>
               <div>
-                <h2>Color palette</h2>
+                <h3>Choose your design color palette</h3>
+                <p>Select the color harmony the artwork will incorporate.</p>
               </div>
             </div>
             <div className="ai-palettes-grid">
               {AI_QUESTIONNAIRE.palettes.map((palette) => (
-                <button
+                <div
                   key={palette.id}
-                  type="button"
-                  aria-pressed={selectedPalette === palette.id}
                   className={`ai-palette-box ${selectedPalette === palette.id ? 'is-selected' : ''}`}
                   onClick={() => setSelectedPalette(palette.id)}
                 >
-                  <span className="palette-colors">
+                  <div className="palette-colors">
                     {palette.colors.map((c, i) => (
                       <span key={i} className="palette-swatch" style={{ backgroundColor: c }} />
                     ))}
-                  </span>
+                  </div>
                   <span className="palette-name">{palette.name}</span>
-                </button>
+                </div>
               ))}
             </div>
           </section>
@@ -220,7 +216,8 @@ export function AIStudioWizard({
             <div className="ai-question-title">
               <span className="step-badge">4</span>
               <div>
-                <h2>Print placement</h2>
+                <h3>Where should the design be placed?</h3>
+                <p>Select the primary print location on the {product.name}.</p>
               </div>
             </div>
             <div className="ai-chips-row">
@@ -228,7 +225,6 @@ export function AIStudioWizard({
                 <button
                   key={plc.id}
                   type="button"
-                  aria-pressed={selectedPlacement === plc.id}
                   className={`ai-chip ${selectedPlacement === plc.id ? 'is-active' : ''}`}
                   onClick={() => setSelectedPlacement(plc.id)}
                 >
@@ -244,15 +240,13 @@ export function AIStudioWizard({
             <div className="ai-question-title">
               <span className="step-badge">5</span>
               <div>
-                <h2>Custom lettering</h2>
-                <p>Optional. The graphic shows the first 36 characters.</p>
+                <h3>Describe your idea in detail (optional)</h3>
+                <p>Add specific elements, slogans, characters, or mood you want.</p>
               </div>
             </div>
             <div className="ai-prompt-box">
               <textarea
                 className="ai-prompt-input"
-                aria-label="Custom lettering"
-                maxLength={500}
                 rows={3}
                 placeholder={`e.g. ${activeStyleObj?.example || 'A cybernetic dragon wrapped around a glowing moon'}`}
                 value={userPrompt}
@@ -264,7 +258,7 @@ export function AIStudioWizard({
                   className="ai-suggestion-btn"
                   onClick={handleRandomizePrompt}
                 >
-                  Use a random preset
+                  🎲 Surprise Me / Random Idea
                 </button>
                 <span className="ai-prompt-chars">{userPrompt.length} / 500</span>
               </div>
@@ -283,10 +277,10 @@ export function AIStudioWizard({
               {isGenerating ? (
                 <>
                   <span className="spinner-dot" />
-                  Creating preview…
+                  Generating Your AI Artwork...
                 </>
               ) : (
-                'Preview graphic →'
+                '⚡ Generate AI Design'
               )}
             </Button>
           </div>
@@ -297,42 +291,24 @@ export function AIStudioWizard({
           {/* Left Canvas Preview (2D / 3D Toggle) */}
           <div className="ai-result-preview-card">
             <div className="preview-mode-bar">
-              <span className="preview-label">Mockup</span>
-              <div className="mode-toggle-group" role="group" aria-label="Preview mode">
+              <span className="preview-label">Live Preview:</span>
+              <div className="mode-toggle-group">
                 <button
                   type="button"
                   className={`mode-btn ${previewMode === '2d' ? 'is-active' : ''}`}
-                  aria-pressed={previewMode === '2d'}
                   onClick={() => setPreviewMode('2d')}
                 >
-                  2D
+                  🎨 2D Flat Mockup
                 </button>
                 <button
                   type="button"
                   className={`mode-btn ${previewMode === '3d' ? 'is-active' : ''}`}
-                  aria-pressed={previewMode === '3d'}
                   onClick={() => setPreviewMode('3d')}
                 >
-                  3D
+                  🌐 3D Interactive Model
                 </button>
               </div>
             </div>
-
-            {previewMode === '2d' && (
-              <div className="ai-side-toggle" role="group" aria-label="Product side">
-                {['front', 'back'].map(side => (
-                  <button
-                    key={side}
-                    type="button"
-                    className={`mode-btn ${previewSide === side ? 'is-active' : ''}`}
-                    aria-pressed={previewSide === side}
-                    onClick={() => setPreviewSide(side)}
-                  >
-                    {side === 'front' ? 'Front' : 'Back'}
-                  </button>
-                ))}
-              </div>
-            )}
 
             <div className="ai-preview-viewport">
               {previewMode === '2d' ? (
@@ -341,17 +317,15 @@ export function AIStudioWizard({
                     categoryId={product.id}
                     typeId={selectedType.silhouette || selectedType.id}
                     color={productColor}
-                    placement={previewSide}
                     className="ai-silhouette-bg"
                   />
-                  {generatedResult?.imageUrl &&
-                    previewSide === (selectedPlacement === 'back-graphic' ? 'back' : 'front') && (
+                  {generatedResult?.imageUrl && (
                     <div
                       className={`ai-decal-overlay placement-${selectedPlacement}`}
                     >
                       <img
                         src={generatedResult.imageUrl}
-                        alt="Starter graphic"
+                        alt="AI Generated Artwork"
                         className="ai-decal-img"
                       />
                     </div>
@@ -360,11 +334,9 @@ export function AIStudioWizard({
               ) : (
                 <div className="ai-3d-canvas-wrap">
                   <ProductPreview3D
-                    categoryId={product.id}
                     artworkUrl={generatedResult?.imageUrl}
                     hasArtwork={true}
                     placement={selectedPlacement === 'back-graphic' ? 'back' : 'front'}
-                    artworkPlacement={selectedPlacement}
                     productName={product.name}
                     productColor={productColor}
                     colorHex={productColor}
@@ -373,19 +345,23 @@ export function AIStudioWizard({
               )}
             </div>
 
-            {previewMode === '3d' && <div className="ai-preview-hint">Drag or swipe to rotate.</div>}
+            <div className="ai-preview-hint">
+              {previewMode === '3d'
+                ? '👆 Drag with mouse or swipe to rotate 360° in 3D.'
+                : '✨ Live 2D graphic overlay with accurate garment fit.'}
+            </div>
           </div>
 
           {/* Right Customization & Next Actions */}
           <div className="ai-result-control-card">
             <div className="result-header">
-              <h2>Customize your mockup</h2>
-              <span className="ai-badge">{generatedResult?.style}</span>
+              <h3>Artwork Generated Successfully!</h3>
+              <span className="ai-badge">AI Styled &middot; {generatedResult?.style}</span>
             </div>
 
             {/* Prompt details */}
             <div className="result-prompt-summary">
-              <p><strong>Lettering:</strong> {generatedResult?.prompt}</p>
+              <p><strong>Prompt:</strong> "{generatedResult?.prompt}"</p>
               <div className="result-tags">
                 <span className="tag">Theme: {generatedResult?.theme}</span>
                 <span className="tag">Placement: {selectedPlacement}</span>
@@ -394,15 +370,13 @@ export function AIStudioWizard({
 
             {/* Garment Color Selection */}
             <div className="result-field-group">
-              <label>Product color</label>
-              <div className="color-swatches-grid" role="group" aria-label="Product color">
+              <label>Garment Color:</label>
+              <div className="color-swatches-grid">
                 {STUDIO_COLORS.map((c) => (
                   <button
                     key={c.hex}
                     type="button"
                     title={c.name}
-                    aria-label={c.name}
-                    aria-pressed={productColor === c.hex}
                     className={`color-swatch-circle ${productColor === c.hex ? 'is-selected' : ''}`}
                     style={{ backgroundColor: c.hex }}
                     onClick={() => setProductColor(c.hex)}
@@ -413,13 +387,12 @@ export function AIStudioWizard({
 
             {/* Size Selection */}
             <div className="result-field-group">
-              <label>Size</label>
-              <div className="size-buttons-row" role="group" aria-label="Size">
+              <label>Select Size:</label>
+              <div className="size-buttons-row">
                 {STUDIO_SIZES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
-                    aria-pressed={productSize === s.id}
                     className={`size-btn ${productSize === s.id ? 'is-selected' : ''}`}
                     onClick={() => setProductSize(s.id)}
                   >
@@ -432,31 +405,21 @@ export function AIStudioWizard({
             {/* Price Preview */}
             <div className="result-price-box">
               <div className="price-item">
-                <span>{selectedType.name}</span>
+                <span>Base Garment ({selectedType.name}):</span>
                 <span>{formatStudioPrice(selectedType.basePrice, selectedType.currency)}</span>
               </div>
               <div className="price-item">
-                <span>Custom print</span>
-                <span className="free-badge">Included</span>
+                <span>Custom AI Print:</span>
+                <span className="free-badge">FREE INCLUDED</span>
               </div>
               <div className="price-total">
-                <span>Starting price</span>
+                <span>Total:</span>
                 <span>{formatStudioPrice(selectedType.basePrice, selectedType.currency)}</span>
               </div>
             </div>
 
             {/* Action Buttons */}
             <div className="result-actions-stack">
-              <label className="ai-save-name-label" htmlFor="ai-save-name">Name your design before saving</label>
-              <input
-                id="ai-save-name"
-                className="ai-save-name-input"
-                value={saveName}
-                maxLength={255}
-                onChange={event => { setSaveName(event.target.value); setSaveError(''); }}
-                placeholder="For example, My streetwear tee"
-              />
-              {saveError && <p role="alert">{saveError}</p>}
               <Button
                 variant="primary"
                 size="lg"
@@ -471,25 +434,20 @@ export function AIStudioWizard({
                   })
                 }
               >
-                Open in manual studio →
+                🎨 Open in 2D/3D Manual Studio to Customize
               </Button>
 
               <div className="button-sub-row">
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    if (!saveName.trim()) {
-                      setSaveError('Give this design a name before saving.');
-                      return;
-                    }
-                    const error = onSaveDesign({
-                      name: saveName.trim(),
+                  onClick={() =>
+                    onSaveDesign({
+                      name: `${activeStyleObj.name} ${product.name}`,
                       artworkUrl: generatedResult.imageUrl,
                       color: productColor,
                       size: productSize,
-                    });
-                    setSaveError(error || '');
-                  }}
+                    })
+                  }
                 >
                   💾 Save Design
                 </Button>
@@ -524,3 +482,4 @@ export function AIStudioWizard({
     </div>
   );
 }
+

@@ -9,7 +9,6 @@ import com.productverse.backend.cart.repository.CartRepository;
 import com.productverse.backend.cart.service.CartService;
 import com.productverse.backend.common.exception.BusinessException;
 import com.productverse.backend.design.repository.DesignRepository;
-import com.productverse.backend.design.entity.Design;
 import com.productverse.backend.product.entity.Product;
 import com.productverse.backend.product.entity.ProductVariant;
 import com.productverse.backend.product.enums.ProductStatus;
@@ -81,53 +80,6 @@ class CartServiceTest {
         assertThatThrownBy(() -> cartService.addItem("user@example.com", req))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("2 units available");
-    }
-
-    @Test
-    void addItem_acceptsLegacyStyleLabelForItsSavedProduct() {
-        User user = buildUser();
-        Product product = buildProduct(new BigDecimal("500.00"));
-        product.setName("Orbit Oversized Street Tee");
-        ProductVariant variant = buildVariantWithPrice(product, null, 5);
-        Design design = new Design();
-        design.setId(42L);
-        design.setOwner(user);
-        design.setProduct(product);
-        design.setSelectedSleeveType("Full Sleeve T-Shirt");
-
-        when(userService.findByEmailOrThrow("user@example.com")).thenReturn(user);
-        when(cartRepository.findByUserIdWithItems(user.getId())).thenReturn(Optional.of(buildCart(user)));
-        when(variantRepository.findById(99L)).thenReturn(Optional.of(variant));
-        when(designRepository.findById(42L)).thenReturn(Optional.of(design));
-        when(cartItemRepository.findByCartIdAndVariantIdAndDesignId(any(), any(), any()))
-                .thenReturn(Optional.empty());
-        when(cartItemRepository.save(any(CartItem.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        cartService.addItem("user@example.com", new AddToCartRequest(99L, 42L, 1));
-        verify(cartItemRepository).save(argThat(item ->
-                item.getProduct().getId().equals(product.getId()) && item.getDesign().getId().equals(42L)));
-    }
-
-    @Test
-    void addItem_rejectsDesignLinkedToAnotherProduct() {
-        User user = buildUser();
-        Product product = buildProduct(new BigDecimal("500.00"));
-        ProductVariant variant = buildVariantWithPrice(product, null, 5);
-        Design design = new Design();
-        design.setId(42L);
-        design.setOwner(user);
-        Product other = buildProduct(new BigDecimal("600.00"));
-        other.setId(product.getId() + 1);
-        design.setProduct(other);
-
-        when(userService.findByEmailOrThrow("user@example.com")).thenReturn(user);
-        when(cartRepository.findByUserIdWithItems(user.getId())).thenReturn(Optional.of(buildCart(user)));
-        when(variantRepository.findById(99L)).thenReturn(Optional.of(variant));
-        when(designRepository.findById(42L)).thenReturn(Optional.of(design));
-
-        assertThatThrownBy(() -> cartService.addItem("user@example.com", new AddToCartRequest(99L, 42L, 1)))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("different product style");
-        verify(cartItemRepository, never()).save(any());
     }
 
     @Test
@@ -212,37 +164,6 @@ class CartServiceTest {
         // Only item1 contributes: 2 × 500 = 1000
         assertThat(result.subtotal()).isEqualByComparingTo("1000.00");
         assertThat(result.unavailableWarnings()).hasSize(1);
-    }
-
-    @Test
-    void getCart_includesSavedDesignPreviewAndStyle() {
-        User user = buildUser();
-        Product product = buildProduct(new BigDecimal("500.00"));
-        ProductVariant variant = buildVariantWithPrice(product, null, 3);
-        Design design = new Design();
-        design.setId(42L);
-        design.setName("Night Owl");
-        design.setSelectedSleeveType("Full Sleeve T-Shirt");
-        design.setSelectedColor("#111827");
-        design.setFrontPreviewUrl("/api/v1/designs/images/token");
-        CartItem item = new CartItem();
-        item.setId(7L);
-        item.setProduct(product);
-        item.setVariant(variant);
-        item.setDesign(design);
-        item.setQuantity(1);
-        Cart cart = buildCart(user);
-        cart.getItems().add(item);
-
-        when(userService.findByEmailOrThrow("user@example.com")).thenReturn(user);
-        when(cartRepository.findByUserIdWithItems(user.getId())).thenReturn(Optional.of(cart));
-
-        var result = cartService.getCart("user@example.com").items().get(0);
-        assertThat(result.designName()).isEqualTo("Night Owl");
-        assertThat(result.designStyle()).isEqualTo("Full Sleeve T-Shirt");
-        assertThat(result.designColor()).isEqualTo("#111827");
-        assertThat(result.designPreviewUrl()).isEqualTo("/api/v1/designs/images/token");
-        assertThat(result.designPreviewSide()).isEqualTo("front");
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

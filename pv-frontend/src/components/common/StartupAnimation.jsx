@@ -10,8 +10,8 @@ function StartupAnimation() {
   useEffect(() => {
     if (!visible) return undefined;
 
-    const exitTimer = window.setTimeout(() => setExiting(true), 600);
-    const hideTimer = window.setTimeout(() => setVisible(false), 1050);
+    const exitTimer = window.setTimeout(() => setExiting(true), 1350);
+    const hideTimer = window.setTimeout(() => setVisible(false), 2250);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(hideTimer);

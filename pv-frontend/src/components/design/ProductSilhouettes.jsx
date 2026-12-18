@@ -431,17 +431,6 @@ export function ProductSilhouette({
         <g>
           {/* Top Carry Handle */}
           <path d="M210,95 C210,40 290,40 290,95" fill="none" stroke="#222" strokeWidth="16" strokeLinecap="round" />
-          {/* Narrow side gusset gives the backpack a visible depth in previews. */}
-          <path
-            d="M362,134 Q398,145 408,177 L421,460 Q411,487 383,482 L370,177 Z"
-            fill={color}
-            stroke={strokeColor}
-            strokeWidth="3"
-          />
-          <path
-            d="M376,164 Q398,178 399,202 L411,458 Q401,475 388,472 L380,195 Z"
-            fill={shadowFill}
-          />
           {/* Backpack Main Body */}
           <path
             d="M130,170 C130,85 370,85 370,170 L385,480 Q250,510 115,480 Z"

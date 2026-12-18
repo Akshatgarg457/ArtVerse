@@ -1,5 +1,4 @@
 import api from './api';
-import { resolvePreviewUrl } from '../utils/previewUrl';
 
 function unwrap(response) {
   return response.data?.data ?? response.data;
@@ -9,9 +8,7 @@ function mapDesign(design) {
   return {
     ...design,
     designData: design.editorStateJson ?? '',
-    frontPreviewUrl: resolvePreviewUrl(design.frontPreviewUrl),
-    backPreviewUrl: resolvePreviewUrl(design.backPreviewUrl),
-    thumbnailUrl: resolvePreviewUrl(design.frontPreviewUrl ?? design.backPreviewUrl),
+    thumbnailUrl: design.frontPreviewUrl ?? design.backPreviewUrl ?? null,
     visibility: design.status === 'PUBLISHED' ? 'COMMUNITY' : 'PRIVATE',
   };
 }
@@ -57,25 +54,6 @@ export async function createDesign(payload) {
 export async function updateDesign(designId, payload) {
   const { data } = await api.put(`/designs/${designId}`, toBackendPayload(payload));
   return mapDesign(unwrap({ data }));
-}
-
-export async function saveDesignWithPreviewFallback(payload, designId = null) {
-  const save = data => designId ? updateDesign(designId, data) : createDesign(data);
-  try {
-    return { design: await save(payload), previewSkipped: false };
-  } catch (error) {
-    const fields = error.response?.data?.errors;
-    const previewTooLong = error.response?.status === 400 &&
-      ['frontPreviewUrl', 'backPreviewUrl'].some(field =>
-        /size must be between 0 and 500/i.test(fields?.[field] || ''));
-    if (!previewTooLong) throw error;
-    const { thumbnailUrl: _thumbnailUrl, ...withoutThumbnail } = payload;
-    void _thumbnailUrl;
-    return {
-      design: await save({ ...withoutThumbnail, frontPreviewUrl: null, backPreviewUrl: null }),
-      previewSkipped: true,
-    };
-  }
 }
 
 export async function publishDesign(designId) {

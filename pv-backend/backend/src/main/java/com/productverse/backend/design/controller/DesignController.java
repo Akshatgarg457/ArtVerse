@@ -11,8 +11,6 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,16 +25,6 @@ public class DesignController {
 
     public DesignController(DesignService designService) {
         this.designService = designService;
-    }
-
-    @GetMapping("/images/{token}")
-    @Operation(summary = "Read a saved design preview image")
-    public ResponseEntity<byte[]> getPreview(@PathVariable String token) {
-        var preview = designService.getPreview(token);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(preview.getContentType()))
-                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
-                .body(preview.getImageData());
     }
 
     @PostMapping

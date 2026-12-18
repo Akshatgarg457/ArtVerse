@@ -158,67 +158,22 @@
 
 .cm-home__categories {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
 }
 
 .cm-home__category {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(135px, 40%);
-  align-items: center;
-  gap: 8px;
-  min-height: 246px;
-  overflow: hidden;
-  padding: 28px 26px 28px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 30px;
   background-color: var(--cm-surface);
   border: 1px solid var(--cm-line);
   border-radius: var(--cm-radius-xl);
   box-shadow: var(--cm-shadow-sm);
   transition: transform var(--cm-transition-normal), box-shadow var(--cm-transition-normal), border-color var(--cm-transition-normal);
   text-decoration: none;
-}
-
-.cm-home__category-copy {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-width: 0;
-  height: 100%;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.cm-home__category--other {
-  grid-template-columns: 1fr;
-}
-
-.cm-home__category-art {
-  display: grid;
-  place-items: center;
-  height: 190px;
-  width: 100%;
-  border-radius: 22px;
-  background: radial-gradient(circle, var(--cm-primary-soft), transparent 72%);
-  transition: transform 220ms ease;
-}
-
-.cm-home__category--hoodie .cm-home__category-art {
-  background: radial-gradient(circle, var(--cm-accent-soft), transparent 72%);
-}
-
-.cm-home__category--watch .cm-home__category-art {
-  background: radial-gradient(circle, rgba(168, 85, 247, 0.12), transparent 72%);
-}
-
-.cm-home__category-art svg {
-  width: min(100%, 210px) !important;
-  height: 100% !important;
-  max-width: 100%;
-}
-
-.cm-home__category:hover .cm-home__category-art {
-  transform: translateY(-4px) scale(1.03);
 }
 
 .cm-home__category:hover {
@@ -234,7 +189,6 @@
   width: 54px;
   height: 54px;
   border-radius: 14px;
-  margin-bottom: 16px;
 }
 
 .cm-home__category-icon svg {
@@ -267,13 +221,11 @@
   color: var(--cm-ink-soft);
   font-size: 0.94rem;
   line-height: 1.6;
-  margin-top: 8px;
-  max-width: 30ch;
 }
 
 .cm-home__category-cta {
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 8px;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--cm-primary);
@@ -505,15 +457,6 @@
   }
 }
 
-@media (max-width: 420px) {
-  .cm-home__category {
-    grid-template-columns: minmax(0, 1fr) 35%;
-    min-height: 210px;
-    padding: 20px;
-  }
-  .cm-home__category-art { height: 145px; }
-}
-
 @media (max-width: 560px) {
   .cm-home__steps,
   .cm-home__designs {
@@ -533,7 +476,6 @@
   .cm-home__design:hover .cm-home__design-thumb {
     transform: none !important;
   }
-  .cm-home__category:hover .cm-home__category-art { transform: none !important; }
 }
 
 /* Glassmorphism overrides */

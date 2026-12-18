@@ -1,6 +1,6 @@
-import { Component, Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { AdaptiveDpr, Decal, OrbitControls, RoundedBox, useGLTF } from '@react-three/drei';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { Decal, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import './ProductPreview3D.css';
 
@@ -8,15 +8,6 @@ const MODEL_URL = '/models/shirt.glb';
 const MODEL_ATTRIBUTION_URL = 'https://poly.pizza/m/oZOt671DyI';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/3.0/';
 const CAMERA_TARGET = [0, 0.48, 0];
-const FRONT_DECAL_POSITION = [0, 0.67, 0.075];
-const BACK_DECAL_POSITION = [0, 0.67, -0.065];
-const FRONT_DECAL_ROTATION = [0, 0, 0];
-const BACK_DECAL_ROTATION = [0, Math.PI, 0];
-// Keep the projector inside the chest panel so artwork does not spill onto
-// sleeves, the hem, or the opposite side of this thin garment mesh.
-const DECAL_SCALE = [0.18, 0.18, 0.08];
-const POCKET_DECAL_POSITION = [-0.07, 0.72, 0.075];
-const POCKET_DECAL_SCALE = [0.07, 0.07, 0.08];
 const VIEW_POSITIONS = {
   front: [0, 0.54, 1.85],
   back: [0, 0.54, -1.85],
@@ -98,7 +89,6 @@ function ShirtModel({
   frontArtworkUrl,
   backArtworkUrl,
   placement = 'front',
-  artworkPlacement = 'front-center',
   onReady,
 }) {
   const { nodes } = useGLTF(MODEL_URL);
@@ -133,9 +123,9 @@ function ShirtModel({
         {/* Front Decal Artwork */}
         {frontTexture && (
           <Decal
-            position={artworkPlacement === 'pocket-logo' ? POCKET_DECAL_POSITION : FRONT_DECAL_POSITION}
-            rotation={FRONT_DECAL_ROTATION}
-            scale={artworkPlacement === 'pocket-logo' ? POCKET_DECAL_SCALE : DECAL_SCALE}
+            position={[0, 0.58, 0.12]}
+            rotation={[0, 0, 0]}
+            scale={[0.42, 0.46, 0.35]}
             map={frontTexture}
             depthTest={true}
             polygonOffsetFactor={-4}
@@ -144,9 +134,9 @@ function ShirtModel({
         {/* Back Decal Artwork */}
         {backTexture && (
           <Decal
-            position={BACK_DECAL_POSITION}
-            rotation={BACK_DECAL_ROTATION}
-            scale={DECAL_SCALE}
+            position={[0, 0.58, -0.12]}
+            rotation={[0, Math.PI, 0]}
+            scale={[0.42, 0.46, 0.35]}
             map={backTexture}
             depthTest={true}
             polygonOffsetFactor={-4}
@@ -157,152 +147,41 @@ function ShirtModel({
   );
 }
 
-function ProductShape({ category, colorHex, artworkUrl, frontArtworkUrl, backArtworkUrl, placement, onReady }) {
-  useEffect(() => { onReady(); }, [onReady]);
-  const front = useArtworkTexture(frontArtworkUrl || (placement === 'front' ? artworkUrl : null));
-  const back = useArtworkTexture(backArtworkUrl || (placement === 'back' ? artworkUrl : null));
-  const color = colorHex || '#ffffff';
-  const artwork = (texture, position, size, reverse = false) => texture && (
-    <mesh position={position} rotation={reverse ? [0, Math.PI, 0] : [0, 0, 0]}>
-      <planeGeometry args={size} />
-      <meshBasicMaterial map={texture} transparent depthWrite={false} side={THREE.DoubleSide} />
-    </mesh>
-  );
-
-  if (category === 'watch') {
-    return (
-      <group position={[0, -0.125, 0]} scale={1.25}>
-        <RoundedBox args={[0.22, 0.7, 0.055]} radius={0.025} smoothness={3} position={[0, 0.5, 0]}>
-          <meshStandardMaterial color={color} roughness={0.72} />
-        </RoundedBox>
-        <mesh position={[0, 0.5, 0.025]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.195, 0.195, 0.08, 48]} />
-          <meshStandardMaterial color="#9ca3af" metalness={0.7} roughness={0.32} />
-        </mesh>
-        <mesh position={[0, 0.5, 0.068]}>
-          <circleGeometry args={[0.168, 48]} />
-          <meshStandardMaterial color="#121923" roughness={0.4} />
-        </mesh>
-        {artwork(front, [0, 0.5, 0.071], [0.28, 0.28])}
-        {artwork(back, [0, 0.5, -0.071], [0.28, 0.28], true)}
-      </group>
-    );
-  }
-
-  if (category === 'bag') {
-    return (
-      <group>
-        <mesh position={[0, 0.94, 0]}>
-          <torusGeometry args={[0.105, 0.022, 8, 24, Math.PI]} />
-          <meshStandardMaterial color={color} roughness={0.85} />
-        </mesh>
-        <RoundedBox args={[0.48, 0.63, 0.23]} radius={0.075} smoothness={3} position={[0, 0.54, 0]}>
-          <meshStandardMaterial color={color} roughness={0.9} />
-        </RoundedBox>
-        <RoundedBox args={[0.37, 0.23, 0.04]} radius={0.035} smoothness={3} position={[0, 0.43, 0.133]}>
-          <meshStandardMaterial color={color} roughness={0.9} />
-        </RoundedBox>
-        {[-0.13, 0.13].map(x => (
-          <RoundedBox key={x} args={[0.065, 0.55, 0.04]} radius={0.02} smoothness={3} position={[x, 0.52, -0.135]}>
-            <meshStandardMaterial color="#2d3748" roughness={0.95} />
-          </RoundedBox>
-        ))}
-        {artwork(front, [0, 0.66, 0.119], [0.23, 0.22])}
-        {artwork(back, [0, 0.65, -0.119], [0.23, 0.22], true)}
-      </group>
-    );
-  }
-
-  return (
-    <group>
-      <RoundedBox args={[0.48, 0.61, 0.22]} radius={0.075} smoothness={3} position={[0, 0.55, 0]}>
-        <meshStandardMaterial color={color} roughness={0.93} />
-      </RoundedBox>
-      <RoundedBox args={[0.28, 0.22, 0.2]} radius={0.075} smoothness={3} position={[0, 0.94, -0.035]}>
-        <meshStandardMaterial color={color} roughness={0.93} />
-      </RoundedBox>
-      {[-1, 1].map(side => (
-        <RoundedBox key={side} args={[0.2, 0.49, 0.2]} radius={0.045} smoothness={3}
-          position={[side * 0.32, 0.63, 0]} rotation={[0, 0, side * 0.24]}>
-          <meshStandardMaterial color={color} roughness={0.93} />
-        </RoundedBox>
-      ))}
-      <RoundedBox args={[0.28, 0.13, 0.025]} radius={0.025} smoothness={3} position={[0, 0.4, 0.125]}>
-        <meshStandardMaterial color={color} roughness={0.93} />
-      </RoundedBox>
-      {artwork(front, [0, 0.66, 0.114], [0.23, 0.21])}
-      {artwork(back, [0, 0.66, -0.114], [0.23, 0.21], true)}
-    </group>
-  );
-}
-
-function CameraController({ view, action, category }) {
-  const camera = useThree(state => state.camera);
-  const size = useThree(state => state.size);
-  const invalidate = useThree(state => state.invalidate);
+function CameraController({ view, action }) {
+  const { camera, size } = useThree();
   const controlsRef = useRef(null);
-  const motion = useRef(null);
-  const previous = useRef(null);
-
-  // Interpolate around the shirt so a front-to-back turn never passes through it.
-  useFrame(() => {
-    const move = motion.current;
-    const controls = controlsRef.current;
-    if (!move || !controls) return;
-    const progress = Math.min(1, (performance.now() - move.start) / move.duration);
-    const t = THREE.MathUtils.smootherstep(progress, 0, 1);
-    controls.target.lerpVectors(move.fromTarget, move.toTarget, t);
-    camera.position.setFromSphericalCoords(
-      THREE.MathUtils.lerp(move.from.radius, move.to.radius, t),
-      THREE.MathUtils.lerp(move.from.phi, move.to.phi, t),
-      THREE.MathUtils.lerp(move.from.theta, move.to.theta, t),
-    ).add(controls.target);
-    controls.update();
-    if (progress < 1) invalidate();
-    else motion.current = null;
-  });
 
   const fitDistance = useMemo(() => {
     const aspect = Math.max(0.4, size.width / Math.max(1, size.height));
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
     const distanceForWidth = 0.55 / (Math.tan(halfFov) * aspect);
     const distanceForHeight = 0.45 / Math.tan(halfFov);
-    const baseDistance = THREE.MathUtils.clamp(Math.max(distanceForWidth, distanceForHeight), 1.35, 3.2);
-    return category === 't-shirt' ? baseDistance : Math.min(3.5, baseDistance * 1.7);
-  }, [camera.fov, size.width, size.height, category]);
+    return THREE.MathUtils.clamp(Math.max(distanceForWidth, distanceForHeight), 1.35, 3.2);
+  }, [camera.fov, size.width, size.height]);
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls || !action) return;
 
-    const last = previous.current;
-    previous.current = { action, view };
-    const zoom = action.type === 'zoom' && last?.view === view;
-    if (zoom && last.action === action) return;
-    const fromTarget = controls.target.clone();
-    const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget));
-    const toTarget = zoom ? fromTarget : new THREE.Vector3(...CAMERA_TARGET);
-    const to = zoom ? from.clone() : new THREE.Spherical().setFromVector3(
-      new THREE.Vector3(...(VIEW_POSITIONS[view] ?? VIEW_POSITIONS.front)).sub(toTarget),
-    );
-    const radius = motion.current?.to.radius ?? from.radius;
-    to.radius = zoom
-      ? THREE.MathUtils.clamp(radius * (action.direction === 'in' ? 0.82 : 1.22), 0.8, 3.5)
-      : fitDistance;
-    const turn = to.theta - from.theta;
-    to.theta = from.theta + Math.atan2(Math.sin(turn), Math.cos(turn));
-
-    if (!last || last.action === action && last.view === view ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      motion.current = null;
-      controls.target.copy(toTarget);
-      camera.position.setFromSpherical(to).add(toTarget);
+    if (action.type === 'zoom') {
+      const direction = camera.position.clone().sub(controls.target);
+      const nextDistance = THREE.MathUtils.clamp(
+        direction.length() * (action.direction === 'in' ? 0.82 : 1.22),
+        0.8,
+        3.5,
+      );
+      camera.position.copy(controls.target).add(direction.setLength(nextDistance));
       controls.update();
-    } else {
-      motion.current = { from, to, fromTarget, toTarget, start: performance.now(), duration: zoom ? 180 : 420 };
+      return;
     }
-    invalidate();
-  }, [action, camera, fitDistance, view, invalidate]);
+
+    const targetPosition = VIEW_POSITIONS[view] ?? VIEW_POSITIONS.front;
+    const target = new THREE.Vector3(...CAMERA_TARGET);
+    const direction = new THREE.Vector3(...targetPosition).sub(target).normalize();
+    camera.position.copy(target).add(direction.multiplyScalar(fitDistance));
+    controls.target.copy(target);
+    controls.update();
+  }, [action, camera, fitDistance, view]);
 
   return (
     <OrbitControls
@@ -310,9 +189,7 @@ function CameraController({ view, action, category }) {
       target={CAMERA_TARGET}
       enablePan={true}
       enableDamping
-      regress
-      onStart={() => { motion.current = null; }}
-      dampingFactor={0.22}
+      dampingFactor={0.06}
       rotateSpeed={0.8}
       zoomSpeed={0.9}
       minDistance={0.8}
@@ -323,7 +200,7 @@ function CameraController({ view, action, category }) {
   );
 }
 
-function Scene({ category, colorHex, artworkUrl, frontArtworkUrl, backArtworkUrl, placement, artworkPlacement, view, action, onReady }) {
+function Scene({ colorHex, artworkUrl, frontArtworkUrl, backArtworkUrl, placement, view, action, onReady }) {
   return (
     <>
       <ambientLight intensity={1.4} />
@@ -336,30 +213,16 @@ function Scene({ category, colorHex, artworkUrl, frontArtworkUrl, backArtworkUrl
         <meshBasicMaterial color="#000000" opacity={0.14} transparent />
       </mesh>
       <Suspense fallback={null}>
-        {category === 't-shirt' ? (
-          <ShirtModel
-            colorHex={colorHex}
-            artworkUrl={artworkUrl}
-            frontArtworkUrl={frontArtworkUrl}
-            backArtworkUrl={backArtworkUrl}
-            placement={placement}
-            artworkPlacement={artworkPlacement}
-            onReady={onReady}
-          />
-        ) : (
-          <ProductShape
-            category={category}
-            colorHex={colorHex}
-            artworkUrl={artworkUrl}
-            frontArtworkUrl={frontArtworkUrl}
-            backArtworkUrl={backArtworkUrl}
-            placement={placement}
-            onReady={onReady}
-          />
-        )}
+        <ShirtModel
+          colorHex={colorHex}
+          artworkUrl={artworkUrl}
+          frontArtworkUrl={frontArtworkUrl}
+          backArtworkUrl={backArtworkUrl}
+          placement={placement}
+          onReady={onReady}
+        />
       </Suspense>
-      <AdaptiveDpr />
-      <CameraController view={view} action={action} category={category} />
+      <CameraController view={view} action={action} />
     </>
   );
 }
@@ -387,13 +250,26 @@ class PreviewErrorBoundary extends Component {
 function UnsupportedNote({ productName }) {
   if (!productName) {
     return (
-      <p className="cm-preview3d__note">Choose a product to preview its shape in 3D.</p>
+      <p className="cm-preview3d__note">
+        No product selected yet. This T-shirt preview is illustrative — choose a product to link the
+        design to a real variant.
+      </p>
+    );
+  }
+
+  const looksLikeShirt = /t[\s-]?shirt|\btee\b/i.test(productName);
+  if (looksLikeShirt) {
+    return (
+      <p className="cm-preview3d__note">
+        Illustrative T-shirt preview. Your product’s exact fit, fabric and print position may differ.
+      </p>
     );
   }
 
   return (
-    <p className="cm-preview3d__note">
-      Illustrative {productName} preview. The final product’s fit and print position may differ.
+    <p className="cm-preview3d__note is-warning">
+      The 3D preview currently models a T-shirt. “{productName}” may have a different shape — the 2D
+      canvas remains the source of truth.
     </p>
   );
 }
@@ -404,10 +280,8 @@ function ProductPreview3D({
   backArtworkUrl,
   hasArtwork = false,
   placement = 'front',
-  artworkPlacement = 'front-center',
   onPlacementChange,
   productName = '',
-  categoryId = '',
   productColor = '',
   colorHex = '',
   colorOptions = [],
@@ -417,10 +291,6 @@ function ProductPreview3D({
   disabled = false,
 }) {
   const [webglAvailable] = useState(() => hasWebGLSupport());
-  const category = categoryId || (/hoodie/i.test(productName) ? 'hoodie'
-    : /watch/i.test(productName) ? 'watch'
-      : /bag|backpack/i.test(productName) ? 'bag' : 't-shirt');
-  const productLabel = { 't-shirt': 'T-shirt', hoodie: 'hoodie', watch: 'watch', bag: 'bag' }[category] || 'product';
   const [selectedView, setSelectedView] = useState(null);
   const [modelReady, setModelReady] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -491,9 +361,9 @@ function ProductPreview3D({
       <header className="cm-preview3d__head">
         <div>
           <span className="cm-preview3d__eyebrow">Live 3D preview</span>
-          <h2 id="cm-preview3d-title">See it on the {productLabel}</h2>
+          <h2 id="cm-preview3d-title">See it on the shirt</h2>
           <p>
-            Drag to rotate, use the wheel or pinch to zoom. The artwork on this {productLabel} is generated
+            Drag to rotate, use the wheel or pinch to zoom. The artwork on this shirt is generated
             from the 2D canvas, so every edit appears here.
           </p>
         </div>
@@ -506,7 +376,7 @@ function ProductPreview3D({
       <div className="cm-preview3d__stage-wrap">
         <div
           className="cm-preview3d__stage"
-          aria-label={`Interactive 3D ${productLabel} preview with artwork on the ${artworkSideLabel.toLowerCase()}. Drag to rotate, scroll or pinch to zoom.`}
+          aria-label={`Interactive 3D T-shirt preview with artwork on the ${artworkSideLabel.toLowerCase()}. Drag to rotate, scroll or pinch to zoom.`}
         >
           {!webglAvailable ? (
             <div className="cm-preview3d__fallback" role="alert">
@@ -528,20 +398,17 @@ function ProductPreview3D({
             <PreviewErrorBoundary key={previewKey} onError={handleError} fallback={fallback}>
               <Canvas
                 camera={{ position: VIEW_POSITIONS.front, fov: 35, near: 0.1, far: 10 }}
-                dpr={[1, 1.5]}
-                performance={{ min: 0.75, debounce: 180 }}
-                frameloop={active ? 'demand' : 'never'}
+                dpr={[1, 1.75]}
+                frameloop={active ? 'always' : 'never'}
                 gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
                 flat
               >
                 <Scene
-                  category={category}
                   colorHex={colorHex}
                   artworkUrl={artworkUrl}
                   frontArtworkUrl={frontArtworkUrl}
                   backArtworkUrl={backArtworkUrl}
                   placement={placement}
-                  artworkPlacement={artworkPlacement}
                   view={view}
                   action={cameraAction}
                   onReady={handleReady}
@@ -629,7 +496,7 @@ function ProductPreview3D({
               style={colorHex ? { backgroundColor: colorHex } : undefined}
               aria-hidden="true"
             />
-            {productColor || 'Default product color'}
+            {productColor || 'Default shirt color'}
           </span>
           <span>{placement === 'back' ? 'Back print' : 'Front print'}</span>
         </div>
@@ -691,7 +558,7 @@ function ProductPreview3D({
 
       <UnsupportedNote productName={productName} />
 
-      {category === 't-shirt' && <p className="cm-preview3d__attribution">
+      <p className="cm-preview3d__attribution">
         3D model: “T Shirt” by Nour, licensed{' '}
         <a href={LICENSE_URL} target="_blank" rel="noreferrer noopener">
           CC BY 3.0
@@ -701,11 +568,11 @@ function ProductPreview3D({
           Poly Pizza
         </a>
         . Model optimized for web (about 150 KB). The 2D canvas remains the source of truth.
-      </p>}
+      </p>
     </section>
   );
 }
 
 useGLTF.preload(MODEL_URL);
 
-export default memo(ProductPreview3D);
+export default ProductPreview3D;

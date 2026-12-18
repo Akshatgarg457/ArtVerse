@@ -21,9 +21,6 @@ public interface DesignRepository extends JpaRepository<Design, Long> {
 
     Optional<Design> findByIdAndOwnerId(Long id, Long ownerId);
 
-    Optional<Design> findFirstByOwnerIdAndNameIgnoreCaseAndStatusNotOrderByUpdatedAtDesc(
-            Long ownerId, String name, DesignStatus status);
-
     List<Design> findByOriginalDesignId(Long originalDesignId);
 
     long countByOriginalDesignId(Long originalDesignId);

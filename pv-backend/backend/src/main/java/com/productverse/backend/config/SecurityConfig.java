@@ -82,8 +82,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
                         // Public community feed
                         .requestMatchers(HttpMethod.GET, "/api/v1/community/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/designs/images/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/designs/{id}").permitAll()
                         // Public reviews read
                         .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
                         // Webhooks — authenticated by signature, not JWT

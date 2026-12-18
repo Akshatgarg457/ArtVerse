@@ -27,15 +27,13 @@
   background-color: var(--cm-surface-alt);
 }
 
-.cm-community-card__media .cm-product-image,
-.cm-community-card__media .cm-design-preview {
+.cm-community-card__media .cm-product-image {
   width: 100%;
   height: 100%;
   transition: transform 0.28s var(--cm-ease-standard);
 }
 
-.cm-community-card:hover .cm-community-card__media .cm-product-image,
-.cm-community-card:hover .cm-community-card__media .cm-design-preview {
+.cm-community-card:hover .cm-community-card__media .cm-product-image {
   transform: scale(1.03);
 }
 
@@ -293,7 +291,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cm-community-card:hover,
   .cm-community-card:hover .cm-community-card__media .cm-product-image,
-  .cm-community-card:hover .cm-community-card__media .cm-design-preview,
   .cm-like__button:hover,
   .cm-like__button.is-liked svg {
     animation: none !important;

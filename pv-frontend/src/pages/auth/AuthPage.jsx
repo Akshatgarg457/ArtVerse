@@ -204,6 +204,7 @@ function AuthPage({ initialRole = 'CUSTOMER', initialMode = 'login' }) {
 
   const [role, setRole] = useState(ROLES[initialRole] ? initialRole : 'CUSTOMER');
   const [mode, setMode] = useState(initialMode === 'signup' ? 'signup' : 'login');
+  const [spinNonce, setSpinNonce] = useState(0);
 
   const [loginForm, setLoginForm] = useState(INITIAL_LOGIN);
   const [loginErrors, setLoginErrors] = useState({});
@@ -231,7 +232,7 @@ function AuthPage({ initialRole = 'CUSTOMER', initialMode = 'login' }) {
     const observer = new ResizeObserver(update);
     observer.observe(face);
     return () => observer.disconnect();
-  }, [mode, role]);
+  }, [mode, role, spinNonce]);
 
   const copy = ROLES[role];
   const redirectTo = getRedirectTarget(location.state?.from);
@@ -258,7 +259,13 @@ function AuthPage({ initialRole = 'CUSTOMER', initialMode = 'login' }) {
     setLoginFormError('');
     setSignupErrors({});
     setSignupFormError('');
-    setMode('login');
+    if (mode === 'signup') {
+      // Coming back from the sign-up face flips vertically; a role change while
+      // already on the sign-in face flips horizontally.
+      setMode('login');
+    } else {
+      setSpinNonce((value) => value + 1);
+    }
   };
 
   const openSignup = () => {
@@ -401,7 +408,10 @@ function AuthPage({ initialRole = 'CUSTOMER', initialMode = 'login' }) {
         </div>
 
         <div className="cm-auth__flipwrap">
-          <div className="cm-auth__spin">
+          <div
+            key={spinNonce}
+            className={`cm-auth__spin ${spinNonce > 0 ? 'cm-auth__spin--enter' : ''}`}
+          >
             <div
               className={`cm-auth__flip ${mode === 'signup' ? 'is-signup' : ''}`}
               style={faceHeight ? { height: `${faceHeight}px` } : undefined}

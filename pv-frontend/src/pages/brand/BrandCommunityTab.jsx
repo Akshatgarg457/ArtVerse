@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../../components/common/Button';
 import Dialog from '../../components/common/Dialog';
-import DesignProductMockup from '../../components/design/DesignProductMockup';
+import ProductImage from '../../components/marketplace/ProductImage';
+import RemixDialog from '../../components/community/RemixDialog';
+import { useAuth } from '../../context/AuthContext';
 import {
   fetchBrandCommunityDesign,
   fetchBrandCommunityDesigns,
   fetchBrandCommunitySummary,
 } from '../../services/brand';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { expressDesignInterest, fetchBrandDesignInterests } from '../../services/designInterests';
-import { formatCount, formatDateTime, formatPrice } from '../../utils/format';
+import { formatCount, formatDateTime } from '../../utils/format';
 import { EmptyState, ErrorBlock, MetricCard, MetricSkeleton, PanelSkeleton } from './brandUi';
 import './BrandCommunityTab.css';
 
@@ -44,7 +45,11 @@ function CommunityDetailDialog({ designId, onClose }) {
           return (
             <div className="cm-brand-community-detail">
               <div className="cm-brand-community-detail__media">
-                <DesignProductMockup design={design} loadMissingArtwork preferSavedPreview />
+                {design.thumbnailUrl ? (
+                  <ProductImage src={design.thumbnailUrl} alt={`Preview of ${design.name}`} />
+                ) : (
+                  <div className="cm-brand-community-detail__placeholder">No preview</div>
+                )}
               </div>
 
               <div className="cm-brand-community-detail__info">
@@ -106,16 +111,13 @@ function CommunityDetailDialog({ designId, onClose }) {
 }
 
 export function BrandCommunityTab() {
+  const { logout } = useAuth();
   const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(0);
   const [summary, setSummary] = useState({ key: null, data: null, error: '' });
   const [feed, setFeed] = useState({ key: null, data: null, error: '' });
   const [detailId, setDetailId] = useState(null);
-  const [interestTarget, setInterestTarget] = useState(null);
-  const [interestMessage, setInterestMessage] = useState('');
-  const [interestError, setInterestError] = useState('');
-  const [sendingInterest, setSendingInterest] = useState(false);
-  const [interestRequests, setInterestRequests] = useState([]);
+  const [recreateTarget, setRecreateTarget] = useState(null);
 
   const retry = useCallback(() => {
     setReloadKey((key) => key + 1);
@@ -141,31 +143,6 @@ export function BrandCommunityTab() {
     return () => controller.abort();
   }, [reloadKey, page]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchBrandDesignInterests({ signal: controller.signal })
-      .then(items => { if (!controller.signal.aborted) setInterestRequests(items); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [reloadKey]);
-
-  const sendInterest = async event => {
-    event.preventDefault();
-    if (!interestMessage.trim() || !interestTarget) return;
-    setSendingInterest(true);
-    setInterestError('');
-    try {
-      const request = await expressDesignInterest(interestTarget.id, interestMessage.trim());
-      setInterestRequests(items => [request, ...items.filter(item => item.id !== request.id)]);
-      setInterestTarget(null);
-      setInterestMessage('');
-    } catch (error) {
-      setInterestError(getApiErrorMessage(error));
-    } finally {
-      setSendingInterest(false);
-    }
-  };
-
   const isLoading = feed.key !== `${reloadKey}:${page}`;
   const designs = feed.data?.content ?? [];
   const totalPages = feed.data?.totalPages ?? 0;
@@ -187,7 +164,7 @@ export function BrandCommunityTab() {
 
       <div className="cm-brand-panel">
         <div className="cm-brand-panel__header">
-          <h2 className="cm-brand-panel__title">Discover published designs</h2>
+          <h2 className="cm-brand-panel__title">Community designs on your products</h2>
           <Button variant="ghost" size="sm" onClick={retry}>Refresh</Button>
         </div>
 
@@ -198,7 +175,7 @@ export function BrandCommunityTab() {
         ) : designs.length === 0 ? (
           <EmptyState
             title="No community designs yet"
-            text="Creators' shared designs appear here for feedback and licensing requests."
+            text="When customers publish designs on your products they appear here with likes, comments and recreations."
           />
         ) : (
           <div className="cm-brand-community-grid">
@@ -210,7 +187,11 @@ export function BrandCommunityTab() {
                   onClick={() => setDetailId(design.id)}
                   aria-label={`Open details for ${design.name}`}
                 >
-                  <DesignProductMockup design={design} loadMissingArtwork preferSavedPreview />
+                  {design.thumbnailUrl ? (
+                    <ProductImage src={design.thumbnailUrl} alt={`Preview of ${design.name}`} />
+                  ) : (
+                    <span className="cm-brand-community-card__placeholder">No preview</span>
+                  )}
                 </button>
                 <div className="cm-brand-community-card__body">
                   <h3>{design.name}</h3>
@@ -226,17 +207,13 @@ export function BrandCommunityTab() {
                     <Button variant="outline" size="sm" onClick={() => setDetailId(design.id)}>
                       View likes
                     </Button>
-                    {(() => {
-                      const request = interestRequests.find(item => item.designId === design.id);
-                      return request ? <span className="cm-brand-community-card__interest-status">
-                        {request.status === 'TERMS_PROPOSED'
-                          ? `Terms proposed: ${request.licenseType === 'EXCLUSIVE' ? 'exclusive' : 'nonexclusive'} · ₹${formatPrice(request.askingPrice)}`
-                          : request.status === 'DECLINED' ? 'Request declined' : 'Interest sent'}
-                      </span> : <Button variant="outline" size="sm" onClick={() => {
-                        setInterestTarget(design);
-                        setInterestError('');
-                      }}>Express interest</Button>;
-                    })()}
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setRecreateTarget(design)}
+                    >
+                      Recreate
+                    </Button>
                   </div>
                 </div>
               </article>
@@ -264,21 +241,14 @@ export function BrandCommunityTab() {
 
       {detailId && <CommunityDetailDialog designId={detailId} onClose={() => setDetailId(null)} />}
 
-      {interestTarget && <Dialog title={`Ask about ${interestTarget.name}`} eyebrow="Licensing request"
-        onClose={() => setInterestTarget(null)}>
-        <p>Tell the creator how your brand would use this design. Sending interest does not buy or license it.</p>
-        <form className="cm-brand-community__interest-form" onSubmit={sendInterest}>
-          <label htmlFor="brand-interest-message">Message to creator</label>
-          <textarea id="brand-interest-message" maxLength={1000} required rows={4}
-            value={interestMessage} onChange={event => setInterestMessage(event.target.value)}
-            placeholder="We would like to discuss using this design on our products." />
-          {interestError && <p role="alert">{interestError}</p>}
-          <Button type="submit" variant="primary" disabled={sendingInterest || !interestMessage.trim()}>
-            {sendingInterest ? 'Sending…' : 'Send interest'}
-          </Button>
-        </form>
-      </Dialog>}
-
+      {recreateTarget && (
+        <RemixDialog
+          design={recreateTarget}
+          intent="recreate"
+          onClose={() => setRecreateTarget(null)}
+          onUnauthorized={logout}
+        />
+      )}
     </>
   );
 }

@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { STUDIO_PRODUCTS, formatStudioPrice } from '../../data/studioCatalog';
-import { productMatchesStudioType, studioCategoryForDesign, studioTypeForDesign } from '../../utils/studioProductMatch';
-import { fetchMarketplaceProduct, fetchMarketplaceProducts } from '../../services/catalog';
+import { fetchMarketplaceProduct } from '../../services/catalog';
 import { ProductSilhouette } from '../../components/design/ProductSilhouettes';
 import { ManualStudioWorkspace } from '../../components/design/ManualStudioWorkspace';
 import { AIStudioWizard } from '../../components/design/AIStudioWizard';
 import { useTheme } from '../../context/ThemeContext';
+import Button from '../../components/common/Button';
 import './ProductSelectionPage.css';
 
 const MARKETPLACE_CATEGORY_MAP = {
@@ -27,9 +27,6 @@ function categoryFromName(name) {
 export default function ProductSelectionPage() {
   const { theme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
-  const stepHeadingRef = useRef(null);
-  const productChosenRef = useRef(false);
-  const aiSavedIdRef = useRef(null);
 
   // Step Management:
   // 1 = Select Product (T-shirt, Hoodie, Watch, Bag)
@@ -39,7 +36,6 @@ export default function ProductSelectionPage() {
   const initialTypeId = searchParams.get('type') || null;
   const initialMode = searchParams.get('mode') || null;
   const [marketplaceProductId] = useState(() => searchParams.get('productId'));
-  const [linkedMarketplaceProductId, setLinkedMarketplaceProductId] = useState(marketplaceProductId);
 
   // Saved design passed from My Designs (?designId=), resolved once on mount.
   const [savedDesign] = useState(() => {
@@ -54,9 +50,19 @@ export default function ProductSelectionPage() {
     }
   });
 
-  const savedCategory = savedDesign ? studioCategoryForDesign(savedDesign) || STUDIO_PRODUCTS[0] : null;
+  const savedCategory = savedDesign
+    ? STUDIO_PRODUCTS.find(
+        (p) =>
+          p.id === savedDesign.productId ||
+          p.name.toLowerCase() === (savedDesign.productName || '').toLowerCase(),
+      ) || STUDIO_PRODUCTS[0]
+    : null;
   const savedType = savedCategory
-    ? studioTypeForDesign(savedDesign) || savedCategory.types[0]
+    ? savedCategory.types.find(
+        (t) =>
+          t.id === savedDesign.typeId ||
+          t.name.toLowerCase() === (savedDesign.typeName || '').toLowerCase(),
+      ) || savedCategory.types[0]
     : null;
 
   const [activeStep, setActiveStep] = useState(() => {
@@ -65,42 +71,8 @@ export default function ProductSelectionPage() {
     if (initialTypeId) return 2;
     return 1;
   });
-  const previousStepRef = useRef(activeStep);
 
-  useLayoutEffect(() => {
-    if (previousStepRef.current === activeStep) return;
-    previousStepRef.current = activeStep;
-    stepHeadingRef.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [activeStep]);
-
-  const [marketProducts, setMarketProducts] = useState([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchMarketplaceProducts({ signal: controller.signal })
-      .then(items => { if (!controller.signal.aborted) setMarketProducts(items); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-  const catalog = useMemo(() => STUDIO_PRODUCTS.map(category => {
-    const matches = marketProducts.filter(item =>
-      (item.categoryName || '').toLowerCase().replace(/[^a-z0-9]/g, '') ===
-      category.name.toLowerCase().replace(/[^a-z0-9]/g, ''));
-    const types = category.types.map(type => {
-      const product = matches.find(item => item.id === Number(linkedMarketplaceProductId) &&
-        productMatchesStudioType(item, type.id)) || matches.find(item =>
-        productMatchesStudioType(item, type.id));
-      const prices = product?.variants?.map(variant => Number(variant.price))
-        .filter(price => Number.isFinite(price) && price > 0) || [];
-      return {
-        ...type,
-        basePrice: product ? Math.min(...(prices.length ? prices : [Number(product.basePrice)])) : null,
-        currency: 'INR',
-        catalogProductId: product?.id ?? null,
-      };
-    });
-    return { ...category, types, currency: 'INR' };
-  }), [marketProducts, linkedMarketplaceProductId]);
+  const catalog = STUDIO_PRODUCTS;
   const [selectedProductId, setSelectedProductId] = useState(
     savedCategory ? savedCategory.id : initialProductId,
   );
@@ -125,7 +97,6 @@ export default function ProductSelectionPage() {
     const controller = new AbortController();
     fetchMarketplaceProduct(marketplaceProductId, { signal: controller.signal })
       .then((liveProduct) => {
-        if (productChosenRef.current) return;
         const categoryId = categoryFromName(liveProduct.categoryName);
         if (!categoryId) return;
         const category = STUDIO_PRODUCTS.find((p) => p.id === categoryId);
@@ -146,33 +117,18 @@ export default function ProductSelectionPage() {
   );
   const [transferredColor, setTransferredColor] = useState(savedDesign?.color || null);
   const [transferredSize, setTransferredSize] = useState(savedDesign?.size || 'L');
-  const [editingSavedDesign, setEditingSavedDesign] = useState(Boolean(savedDesign));
 
   // Sync state to URL search params
   useEffect(() => {
     const params = new URLSearchParams();
-    if (activeStep > 1) {
-      params.set('product', selectedProduct.id);
-      params.set('type', selectedType.id);
-    }
-    if (activeStep === 3) {
-      params.set('mode', creationMode || 'manual');
-      if (editingSavedDesign) params.set('designId', savedDesign.id);
-    }
-    if (activeStep === 1 && searchParams.has('productId')) return;
-    if (searchParams.toString() !== params.toString()) {
-      setSearchParams(params, { replace: true, preventScrollReset: true });
-    }
-  }, [activeStep, selectedProduct, selectedType, creationMode, editingSavedDesign, savedDesign, searchParams, setSearchParams]);
+    if (selectedProduct) params.set('product', selectedProduct.id);
+    if (selectedType) params.set('type', selectedType.id);
+    if (creationMode) params.set('mode', creationMode);
+    setSearchParams(params, { replace: true });
+  }, [selectedProduct, selectedType, creationMode, setSearchParams]);
 
   // Handler: Select Category (Step 1 -> Step 2)
   const handleSelectProduct = (product) => {
-    productChosenRef.current = true;
-    setLinkedMarketplaceProductId(null);
-    setTransferredArtwork(null);
-    setTransferredColor(null);
-    setTransferredSize('L');
-    setEditingSavedDesign(false);
     setSelectedProductId(product.id);
     setSelectedTypeId(product.types[0].id);
     setActiveStep(2);
@@ -180,19 +136,11 @@ export default function ProductSelectionPage() {
 
   // Handler: Select Sub-Type (Step 2)
   const handleSelectType = (type) => {
-    if (type.id !== selectedType.id) {
-      setLinkedMarketplaceProductId(null);
-      setTransferredArtwork(null);
-      setTransferredColor(null);
-      setTransferredSize('L');
-      setEditingSavedDesign(false);
-    }
     setSelectedTypeId(type.id);
   };
 
   // Handler: Choose Mode (Step 2 -> Step 3)
   const handleSelectMode = (mode) => {
-    if (mode === 'ai') setEditingSavedDesign(false);
     setCreationMode(mode);
     setActiveStep(3);
   };
@@ -209,139 +157,179 @@ export default function ProductSelectionPage() {
   return (
     <div className={`product-selection-page theme-${theme}`}>
       <div className="product-selection-container">
-        {activeStep < 3 && (
-          <nav className="studio-progress" aria-label="Design steps">
-            <div className="studio-progress-steps">
-              <button type="button" onClick={() => setActiveStep(1)} aria-current={activeStep === 1 ? 'step' : undefined}>
-                <span>{activeStep === 1 ? '1' : '✓'}</span> Product
-              </button>
-              <span className="studio-progress-divider" aria-hidden="true" />
-              <span className="studio-progress-label" aria-current={activeStep === 2 ? 'step' : undefined}>
-                <span>2</span> Style &amp; tools
-              </span>
-              <span className="studio-progress-divider" aria-hidden="true" />
-              <span className="studio-progress-label"><span>3</span> Workspace</span>
-            </div>
-            <Link className="studio-designs-link" to="/my-designs">My designs <span aria-hidden="true">↗</span></Link>
-          </nav>
-        )}
-
+        {/* ================= STEP 1: UPFRONT 4 PRODUCTS ================= */}
         {activeStep === 1 && (
-          <section className="studio-picker" aria-labelledby="studio-title">
-            <header className="selection-hero">
-              <div className="selection-hero-copy">
-                <span className="studio-kicker"><span aria-hidden="true">✦</span> Design Studio</span>
-                <h1 id="studio-title" ref={stepHeadingRef} tabIndex={-1}>Make it <em>yours.</em></h1>
-                <p>Choose a product, add your own artwork, and see your design come together.</p>
-                <a href="#studio-products" className="studio-hero-link">Explore products <span aria-hidden="true">↓</span></a>
-              </div>
-              <div className="studio-hero-art" aria-hidden="true">
-                <span className="studio-hero-orbit studio-hero-orbit--outer" />
-                <span className="studio-hero-orbit studio-hero-orbit--inner" />
-                <span className="studio-hero-spark studio-hero-spark--large">✳</span>
-                <span className="studio-hero-spark studio-hero-spark--small">✦</span>
-                <div className="studio-hero-shirt">
-                  <ProductSilhouette categoryId="t-shirt" typeId="half-sleeve" color="#1e293b" />
-                  <span className="studio-hero-print">✳</span>
-                </div>
-              </div>
-            </header>
-
-            <div className="studio-section-heading" id="studio-products">
-              <div>
-                <h2>Choose a base product</h2>
-                <p>Pick a starting point for your design.</p>
-              </div>
-              <span>{catalog.length} products</span>
+          <section className="step-section step-1-section">
+            <div className="selection-hero">
+              <span className="hero-eyebrow">Design Studio &middot; Step 1</span>
+              <h1>Choose Your Base Product</h1>
+              <p>Pick one of the 4 customizable products to begin creating your design.</p>
             </div>
+
             <div className="upfront-products-grid">
-              {catalog.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className="upfront-product-card"
-                  onClick={() => handleSelectProduct(item)}
+              {catalog.map((prod) => (
+                <div
+                  key={prod.id}
+                  className={`upfront-product-card ${selectedProduct?.id === prod.id ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectProduct(prod)}
                 >
-                  <span className="card-visual-area" aria-hidden="true">
-                      <span className={`card-silhouette-preview ${item.id === 'bag' ? 'card-silhouette-preview--bag' : ''}`}>
+                  <div className="card-top-badge">
+                    <span className="badge-text">{prod.badge}</span>
+                  </div>
+
+                  <div className="card-visual-area">
+                    <div className="card-silhouette-preview">
                       <ProductSilhouette
-                        categoryId={item.id}
-                        typeId={item.types[0].silhouette || item.types[0].id}
-                        color={item.types[0].defaultColor}
+                        categoryId={prod.id}
+                        typeId={prod.types[0].silhouette || prod.types[0].id}
+                        color={prod.types[0].defaultColor}
                       />
-                    </span>
-                  </span>
-                  <span className="card-body">
-                    <span className="card-copy">
-                      <strong>{item.name}</strong>
-                      <span>{item.types.length} styles · {item.types.some(type => type.basePrice != null)
-                        ? `From ${formatStudioPrice(Math.min(...item.types.filter(type => type.basePrice != null).map(type => type.basePrice)), item.currency)}`
-                        : 'Price at checkout'}</span>
-                    </span>
-                    <span className="studio-card-arrow" aria-hidden="true">↗</span>
-                  </span>
-                </button>
+                    </div>
+                    <span className="card-emoji-icon">{prod.icon}</span>
+                  </div>
+
+                  <div className="card-body">
+                    <h2 className="product-title">{prod.name}</h2>
+                    <p className="product-tagline">{prod.tagline}</p>
+                    <p className="product-desc">{prod.description}</p>
+
+                    <div className="product-varieties-pills">
+                      {prod.types.slice(0, 3).map((t) => (
+                        <span key={t.id} className="variety-pill">
+                          {t.tag}
+                        </span>
+                      ))}
+                      {prod.types.length > 3 && (
+                        <span className="variety-pill more">+{prod.types.length - 3} more</span>
+                      )}
+                    </div>
+
+                    <div className="card-footer-row">
+                      <div className="product-price">
+                        <span className="price-from">From</span>
+                        <strong>{formatStudioPrice(prod.basePrice, prod.currency)}</strong>
+                      </div>
+                      <button className="select-action-btn">
+                        Customize &rarr;
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           </section>
         )}
 
+        {/* ================= STEP 2: PRODUCT TYPES & MODE SELECTION ================= */}
         {activeStep === 2 && (
-          <section className="studio-configuration" aria-labelledby="studio-style-title">
-            <div className="studio-section-heading studio-section-heading--configuration">
-              <div>
-                <h1 id="studio-style-title" ref={stepHeadingRef} tabIndex={-1}>Set up your {selectedProduct.name.toLowerCase()}</h1>
-                <p>Choose a style, then pick how you want to create.</p>
+          <section className="step-section step-2-section">
+            <div className="step-top-nav">
+              <Button variant="ghost" size="sm" onClick={() => setActiveStep(1)}>
+                &larr; Back to Products
+              </Button>
+              <div className="chosen-product-badge">
+                You chose: <strong>{selectedProduct.icon} {selectedProduct.name}</strong>
               </div>
-              <button type="button" className="studio-back-link" onClick={() => setActiveStep(1)}>← Change product</button>
             </div>
 
-            <div className="studio-configuration-grid">
-              <div className="studio-style-panel">
-                <h2>Product style</h2>
-                <div className="product-types-grid" role="group" aria-label="Product style">
-                  {selectedProduct.types.map((type) => (
-                    <button
-                      type="button"
-                      key={type.id}
-                      className="type-selection-card"
-                      aria-pressed={selectedType.id === type.id}
-                      onClick={() => handleSelectType(type)}
-                    >
-                      <span className="type-card-silhouette" aria-hidden="true">
-                        <ProductSilhouette
-                          categoryId={selectedProduct.id}
-                          typeId={type.silhouette || type.id}
-                          color={type.defaultColor}
-                        />
-                      </span>
-                      <span className="type-card-info">
-                        <strong>{type.name}</strong>
-                        <span>{type.fit} · {formatStudioPrice(type.basePrice, type.currency)}</span>
-                      </span>
-                      <span className="type-check-indicator" aria-hidden="true" />
-                    </button>
-                  ))}
+            <div className="section-header-block">
+              <span className="hero-eyebrow">Step 2: Style & Creation Mode</span>
+              <h2>Select What Kind of {selectedProduct.name} You Want</h2>
+              <p>Choose the specific cut, sleeve style, or model for your customization:</p>
+            </div>
+
+            {/* Product Types Grid */}
+            <div
+              className={`product-types-grid ${selectedProduct.types.length === 4 ? 'cols-2' : ''}`}
+            >
+              {selectedProduct.types.map((type) => (
+                <div
+                  key={type.id}
+                  className={`type-selection-card ${selectedType?.id === type.id ? 'is-active' : ''}`}
+                  onClick={() => handleSelectType(type)}
+                >
+                  <div className="type-card-silhouette">
+                    <ProductSilhouette
+                      categoryId={selectedProduct.id}
+                      typeId={type.silhouette || type.id}
+                      color={type.defaultColor}
+                    />
+                  </div>
+
+                  <div className="type-card-info">
+                    <div className="type-header-row">
+                      <h3>{type.name}</h3>
+                      <span className="type-tag">{type.tag}</span>
+                    </div>
+                    <p className="type-desc">{type.description}</p>
+                    <div className="type-meta-row">
+                      <span className="type-fit">{type.fit}</span>
+                      <strong className="type-price">
+                        {formatStudioPrice(type.basePrice, type.currency)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="type-check-indicator">
+                    {selectedType?.id === type.id ? '✓ Selected' : 'Select'}
+                  </div>
                 </div>
+              ))}
+            </div>
+
+            {/* Mode of Creation: Manually vs AI */}
+            <div className="mode-selection-container">
+              <div className="mode-selection-header">
+                <h3>Select Mode of Creation</h3>
+                <p>Choose how you would like to design your custom {selectedType.name}:</p>
               </div>
 
-              <div className="studio-mode-panel">
-                <div className="studio-style-summary">
-                  <strong>{selectedType.name}</strong>
-                  <p>{selectedType.description}</p>
+              <div className="creation-modes-grid">
+                {/* Mode A: Manually */}
+                <div
+                  className={`mode-card manual-mode-card ${creationMode === 'manual' ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectMode('manual')}
+                >
+                  <div className="mode-card-icon">🎨</div>
+                  <div className="mode-card-content">
+                    <span className="mode-badge">Direct Studio</span>
+                    <h4>Design Manually</h4>
+                    <p>
+                      Full 2D & 3D design studio with interactive canvas, garment color palettes, sizes, custom text, image upload, stickers, and printable layout.
+                    </p>
+                    <ul className="mode-features-list">
+                      <li>✓ 3D / 2D View interactive toggling</li>
+                      <li>✓ Color swatch picker & custom hex shades</li>
+                      <li>✓ XS through 3XL size selection</li>
+                      <li>✓ Print specs & save mockup</li>
+                    </ul>
+                  </div>
+                  <button className="mode-action-btn">
+                    Open Manual Studio &rarr;
+                  </button>
                 </div>
 
-                <div className="studio-mode-options">
-                  <h2>Creation method</h2>
-                  <button type="button" className="mode-card mode-card--manual" onClick={() => handleSelectMode('manual')}>
-                    <span className="studio-mode-icon" aria-hidden="true">✎</span>
-                    <span><strong>Design manually</strong><small>Add text, stickers, or your own artwork.</small></span>
-                    <span className="studio-mode-arrow" aria-hidden="true">→</span>
-                  </button>
-                  <button type="button" className="mode-card" onClick={() => handleSelectMode('ai')}>
-                    <span className="studio-mode-icon" aria-hidden="true">✦</span>
-                    <span><strong>Guided artwork</strong><small>Choose a style and palette to make a starter graphic.</small></span>
-                    <span className="studio-mode-arrow" aria-hidden="true">→</span>
+                {/* Mode B: AI */}
+                <div
+                  className={`mode-card ai-mode-card ${creationMode === 'ai' ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectMode('ai')}
+                >
+                  <div className="mode-card-icon">✨</div>
+                  <div className="mode-card-content">
+                    <span className="mode-badge ai">AI Powered</span>
+                    <h4>Create with AI</h4>
+                    <p>
+                      Answer a bunch of questions regarding your preferred aesthetic, mood, color palette, and theme, and let AI generate artwork for your {selectedType.name}.
+                    </p>
+                    <ul className="mode-features-list">
+                      <li>✓ Interactive style & aesthetic questionnaire</li>
+                      <li>✓ Curated theme & color palette wizard</li>
+                      <li>✓ Instant high-res generative vector artwork</li>
+                      <li>✓ Real-time 2D / 3D model visualization</li>
+                    </ul>
+                  </div>
+                  <button className="mode-action-btn ai-btn">
+                    Launch AI Wizard &rarr;
                   </button>
                 </div>
               </div>
@@ -351,7 +339,7 @@ export default function ProductSelectionPage() {
 
         {/* ================= STEP 3: STUDIO WORKSPACE ================= */}
         {activeStep === 3 && (
-          <section className="step-3-section" ref={stepHeadingRef} tabIndex={-1} aria-label="Design workspace">
+          <section className="step-section step-3-section">
             {creationMode === 'ai' ? (
               <AIStudioWizard
                 product={selectedProduct}
@@ -359,29 +347,18 @@ export default function ProductSelectionPage() {
                 onOpenInManualStudio={handleTransferToManualStudio}
                 onSaveDesign={({ name, artworkUrl, color, size }) => {
                   const local = JSON.parse(localStorage.getItem('pv_saved_designs') || '[]');
-                  if (local.some(item => String(item.id) !== String(aiSavedIdRef.current) &&
-                    item.name?.trim().toLowerCase() === name.toLowerCase())) {
-                    return 'That name is already used. Open the existing design to update it.';
-                  }
-                  const id = aiSavedIdRef.current || Date.now();
-                  aiSavedIdRef.current = id;
-                  const previous = local.find(item => String(item.id) === String(id));
-                  localStorage.setItem('pv_saved_designs', JSON.stringify([{
-                    id,
+                  local.unshift({
+                    id: Date.now(),
                     name,
-                    categoryId: selectedProduct.id,
-                    typeId: selectedType.id,
                     productName: selectedProduct.name,
                     typeName: selectedType.name,
                     color,
                     size,
                     thumbnail: artworkUrl,
-                    frontPreviewUrl: artworkUrl,
-                    createdAt: previous?.createdAt || new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                  }, ...local.filter(item => String(item.id) !== String(id))]));
+                    createdAt: new Date().toISOString(),
+                  });
+                  localStorage.setItem('pv_saved_designs', JSON.stringify(local));
                   alert('Design saved to My Designs!');
-                  return '';
                 }}
                 onOrderDesign={({ product, selectedType, color, size }) => {
                   alert(`Order started for ${product.name} (${selectedType.name}) in ${color}, Size ${size}`);
@@ -395,7 +372,6 @@ export default function ProductSelectionPage() {
                 initialArtworkUrl={transferredArtwork}
                 initialColor={transferredColor}
                 initialSize={transferredSize}
-                initialSavedDesign={editingSavedDesign ? savedDesign : null}
                 onBackToSelection={() => setActiveStep(2)}
               />
             )}
